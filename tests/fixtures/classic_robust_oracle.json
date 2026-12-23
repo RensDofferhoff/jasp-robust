@@ -1,0 +1,1516 @@
+{
+  "ancovarobust/robust-ancova-bootstrap-main": {
+    "title": "Robust ANCOVA",
+    "data": [
+      {
+        "ciLower": -0.5214525466142954,
+        "ciUpper": 1.2840315949818168,
+        "covariate": 0.197333889,
+        "n1": 28,
+        "n2": 19,
+        "p": 0.19095477386934673,
+        "se": null,
+        "test": 1.2910892696663079,
+        "trDiff": 0.3812895241837607
+      },
+      {
+        "ciLower": -0.4178752273897895,
+        "ciUpper": 1.1603950731802657,
+        "covariate": 0.678039819,
+        "n1": 35,
+        "n2": 25,
+        "p": 0.12060301507537688,
+        "se": null,
+        "test": 1.4381088619304283,
+        "trDiff": 0.37125992289523807
+      },
+      {
+        "ciLower": -0.39500919460979356,
+        "ciUpper": 0.970393451062785,
+        "covariate": 1.281209304,
+        "n1": 42,
+        "n2": 30,
+        "p": 0.1658291457286432,
+        "se": null,
+        "test": 1.2881377727932366,
+        "trDiff": 0.2876921282264957
+      },
+      {
+        "ciLower": -0.6791858344115584,
+        "ciUpper": 0.7832449339192509,
+        "covariate": 1.800714959,
+        "n1": 42,
+        "n2": 32,
+        "p": 0.8291457286432161,
+        "se": null,
+        "test": 0.21750529226474183,
+        "trDiff": 0.05202954975384616
+      },
+      {
+        "ciLower": -1.1129809743800192,
+        "ciUpper": 0.8218618950800194,
+        "covariate": 3.491491238,
+        "n1": 20,
+        "n2": 14,
+        "p": 0.678391959798995,
+        "se": null,
+        "test": -0.4599282105451164,
+        "trDiff": -0.14555953964999996
+      }
+    ],
+    "footnotes": [
+      "Bootstrap ANCOVA with trimmed means (20% trimming, 199 bootstrap samples).",
+      "Group 1: 0; Group 2: 1"
+    ]
+  },
+  "ancovarobust/robust-ancova-descriptives-use-only-the-rows-the-model-uses": {
+    "title": "Descriptives",
+    "data": [
+      {
+        "g": "A",
+        "mad": 1.0378199999999989,
+        "mean": 6.811111111111111,
+        "median": 6.4,
+        "n": 15,
+        "variable": "y",
+        "winsorSd": 0.7890923055426827
+      },
+      {
+        "g": "A",
+        "mad": 1.6308599999999993,
+        "mean": 9.6,
+        "median": 9.8,
+        "n": 15,
+        "variable": "x",
+        "winsorSd": 0.9770217134595469
+      },
+      {
+        "g": "B",
+        "mad": 1.0378199999999989,
+        "mean": 7.955555555555556,
+        "median": 8.1,
+        "n": 15,
+        "variable": "y",
+        "winsorSd": 0.6007931265855001
+      },
+      {
+        "g": "B",
+        "mad": 1.4826,
+        "mean": 9.777777777777779,
+        "median": 9.8,
+        "n": 15,
+        "variable": "x",
+        "winsorSd": 0.9066946774384625
+      }
+    ],
+    "footnotes": [
+      "Trimmed Mean and Winsorized SD use 20% trimming."
+    ]
+  },
+  "ancovarobust/robust-ancova-trimmed-means-main-ancova-robust": {
+    "title": "Robust ANCOVA",
+    "data": [
+      {
+        "ciLower": -0.4290275486438567,
+        "ciUpper": 1.1916065970113783,
+        "covariate": 0.197333889,
+        "n1": 28,
+        "n2": 19,
+        "p": 0.20737700413624927,
+        "se": 0.29532390450608265,
+        "test": 1.2910892696663079,
+        "trDiff": 0.3812895241837607
+      },
+      {
+        "ciLower": -0.33402376364835534,
+        "ciUpper": 1.0765436094388314,
+        "covariate": 0.678039819,
+        "n1": 35,
+        "n2": 25,
+        "p": 0.16088104501300426,
+        "se": 0.25815842786538545,
+        "test": 1.4381088619304283,
+        "trDiff": 0.37125992289523807
+      },
+      {
+        "ciLower": -0.31335301918323855,
+        "ciUpper": 0.88873727563623,
+        "covariate": 1.281209304,
+        "n1": 42,
+        "n2": 30,
+        "p": 0.20517178893918508,
+        "se": 0.22333956375074343,
+        "test": 1.2881377727932366,
+        "trDiff": 0.2876921282264957
+      },
+      {
+        "ciLower": -0.5917722562045378,
+        "ciUpper": 0.69583135571223,
+        "covariate": 1.800714959,
+        "n1": 42,
+        "n2": 32,
+        "p": 0.8289327971344385,
+        "se": 0.2392105001772423,
+        "test": 0.21750529226474183,
+        "trDiff": 0.05202954975384616
+      },
+      {
+        "ciLower": -1.0456849374888817,
+        "ciUpper": 0.7545658581888819,
+        "covariate": 3.491491238,
+        "n1": 20,
+        "n2": 14,
+        "p": 0.6509682170100808,
+        "se": 0.31648317348805327,
+        "test": 0.4599282105451164,
+        "trDiff": -0.14555953964999996
+      }
+    ],
+    "footnotes": [
+      "Group 1: 0; Group 2: 1",
+      "Trimmed means compared using 20% trimming."
+    ]
+  },
+  "ancovarobust/robust-ancova-trimmed-means-main-descriptives": {
+    "title": "Descriptives",
+    "data": [
+      {
+        "contBinom": "0",
+        "mad": 0.8649064354160999,
+        "mean": -0.18943073975,
+        "median": -0.2223981035,
+        "n": 58,
+        "variable": "contNormal",
+        "winsorSd": 0.5683334868140634
+      },
+      {
+        "contBinom": "0",
+        "mad": 1.4728222018503,
+        "mean": 1.7922091816944445,
+        "median": 1.6961274775000001,
+        "n": 58,
+        "variable": "contGamma",
+        "winsorSd": 1.2246979265869655
+      },
+      {
+        "contBinom": "1",
+        "mad": 0.7927275718571999,
+        "mean": -0.3326083873076923,
+        "median": -0.405769511,
+        "n": 42,
+        "variable": "contNormal",
+        "winsorSd": 0.5849603554389403
+      },
+      {
+        "contBinom": "1",
+        "mad": 1.2583327140888,
+        "mean": 1.7227839500384616,
+        "median": 1.641466777,
+        "n": 42,
+        "variable": "contGamma",
+        "winsorSd": 0.7949844749884359
+      }
+    ],
+    "footnotes": [
+      "Trimmed Mean and Winsorized SD use 20% trimming."
+    ]
+  },
+  "anovarepeatedmeasuresrobust/robust-rm-anova-mixed-bootstrap-main": {
+    "title": "Robust Repeated Measures ANOVA",
+    "data": [
+      {
+        "effect": "facGender",
+        "p": 0.9396984924623115,
+        "test": 0.009972745074665525
+      },
+      {
+        "effect": "RMfactor",
+        "p": 0.3065326633165829,
+        "test": -0.2676775924742268
+      },
+      {
+        "effect": "facGender ✻ RMfactor",
+        "p": 0.09045226130653261,
+        "test": -0.591308697087234
+      }
+    ],
+    "footnotes": [
+      "Bootstrap with trimmed means (20% trimming, 199 bootstrap samples)."
+    ]
+  },
+  "anovarepeatedmeasuresrobust/robust-rm-anova-mixed-trimmed-means-main-descriptives": {
+    "title": "Descriptives",
+    "data": [
+      {
+        "RMfactor": "L1",
+        "facGender": "f",
+        "mad": 0.5828973992247,
+        "mean": -0.43929082723333335,
+        "median": -0.4570769135,
+        "n": 50,
+        "winsorSd": 0.43679204298178226
+      },
+      {
+        "RMfactor": "L2",
+        "facGender": "f",
+        "mad": 1.1298734560743,
+        "mean": 0.035787738400000005,
+        "median": 0.211364676,
+        "n": 50,
+        "winsorSd": 0.716897399551089
+      },
+      {
+        "RMfactor": "L3",
+        "facGender": "f",
+        "mad": 0.9618835008257999,
+        "mean": 0.20407144136666666,
+        "median": 0.1343194775,
+        "n": 50,
+        "winsorSd": 0.6813416003037144
+      },
+      {
+        "RMfactor": "L1",
+        "facGender": "m",
+        "mad": 1.1318691105455998,
+        "mean": -0.035270770933333334,
+        "median": 0.13784930750000002,
+        "n": 50,
+        "winsorSd": 0.6247938531451777
+      },
+      {
+        "RMfactor": "L2",
+        "facGender": "m",
+        "mad": 1.1517189525365998,
+        "mean": -0.01603523036666666,
+        "median": -0.059104014999999996,
+        "n": 50,
+        "winsorSd": 0.6853607464110835
+      },
+      {
+        "RMfactor": "L3",
+        "facGender": "m",
+        "mad": 0.8765182475721,
+        "mean": -0.08623038576666667,
+        "median": -0.11756690249999999,
+        "n": 50,
+        "winsorSd": 0.5895482579345598
+      }
+    ],
+    "footnotes": [
+      "Trimmed Mean and Winsorized SD use 20% trimming."
+    ]
+  },
+  "anovarepeatedmeasuresrobust/robust-rm-anova-mixed-trimmed-means-main-rm-robust": {
+    "title": "Robust Repeated Measures ANOVA",
+    "data": [
+      {
+        "df1": 1,
+        "df2": 57.9336483503635,
+        "effect": "facGender",
+        "p": 0.89459940359633,
+        "test": 0.017707544537975448
+      },
+      {
+        "df1": 2,
+        "df2": 51.20475388340027,
+        "effect": "RMfactor",
+        "p": 0.11162884622190239,
+        "test": 2.2891998585405493
+      },
+      {
+        "df1": 2,
+        "df2": 51.20475388340027,
+        "effect": "facGender ✻ RMfactor",
+        "p": 0.048402904571463234,
+        "test": 3.2145541465109475
+      }
+    ],
+    "footnotes": [
+      "Trimmed means (20% trimming)."
+    ]
+  },
+  "anovarepeatedmeasuresrobust/robust-rm-anova-within-bootstrap-main": {
+    "title": "Robust Repeated Measures ANOVA",
+    "data": [
+      {
+        "effect": "RMfactor",
+        "p": "",
+        "test": 3.3860256567030564
+      }
+    ],
+    "footnotes": [
+      "Bootstrap with trimmed means (20% trimming, 199 bootstrap samples).",
+      "Reject H₀ if the test statistic exceeds the critical value 3.065 (α = .05); no p-value is reported by this bootstrap procedure."
+    ]
+  },
+  "anovarepeatedmeasuresrobust/robust-rm-anova-within-only-trimmed-means-main-descriptives": {
+    "title": "Descriptives",
+    "data": [
+      {
+        "RMfactor": "L1",
+        "mad": 0.9382150060751999,
+        "mean": -0.24990434471666667,
+        "median": -0.38335354,
+        "n": 100,
+        "winsorSd": 0.5649659895614656
+      },
+      {
+        "RMfactor": "L2",
+        "mad": 1.2122742046673998,
+        "mean": 0.010542049300000005,
+        "median": 0.003635444,
+        "n": 100,
+        "winsorSd": 0.7081770144423375
+      },
+      {
+        "RMfactor": "L3",
+        "mad": 1.0434667689831,
+        "mean": 0.05353056098333333,
+        "median": 0.029923148500000003,
+        "n": 100,
+        "winsorSd": 0.6272315481813427
+      }
+    ],
+    "footnotes": [
+      "Trimmed Mean and Winsorized SD use 20% trimming."
+    ]
+  },
+  "anovarepeatedmeasuresrobust/robust-rm-anova-within-only-trimmed-means-main-r-mfactor": {
+    "title": "Post Hoc Comparisons - RMfactor",
+    "data": [
+      {
+        "ciLower": -0.6406379468244054,
+        "ciUpper": 0.08804492185773882,
+        "contrast_A": "L1",
+        "contrast_B": "L2",
+        "p": 0.06663441984543628,
+        "p_bonferroni": 0.19990325953630883,
+        "p_hochberg": 0.14543789533317097,
+        "p_holm": 0.19990325953630883,
+        "psihat": -0.2762965124833333
+      },
+      {
+        "ciLower": -0.6714842188307826,
+        "ciUpper": 0.09965520053078258,
+        "contrast_A": "L1",
+        "contrast_B": "L3",
+        "p": 0.07271894766658549,
+        "p_bonferroni": 0.21815684299975646,
+        "p_hochberg": 0.14543789533317097,
+        "p_holm": 0.19990325953630883,
+        "psihat": -0.28591450915
+      },
+      {
+        "ciLower": -0.2306056136443649,
+        "ciUpper": 0.18555970084436493,
+        "contrast_A": "L2",
+        "contrast_B": "L3",
+        "p": 0.7906139009858735,
+        "p_bonferroni": 1,
+        "p_hochberg": 0.7906139009858735,
+        "p_holm": 0.7906139009858735,
+        "psihat": -0.02252295639999999
+      }
+    ],
+    "footnotes": []
+  },
+  "anovarepeatedmeasuresrobust/robust-rm-anova-within-only-trimmed-means-main-rm-robust": {
+    "title": "Robust Repeated Measures ANOVA",
+    "data": [
+      {
+        "df1": 1.6595286583048805,
+        "df2": 97.91219083998794,
+        "effect": "RMfactor",
+        "p": 0.04643082862129355,
+        "test": 3.3860256567030564
+      }
+    ],
+    "footnotes": [
+      "Trimmed means (20% trimming)."
+    ]
+  },
+  "anovarobust/robust-anova-bootstrap-one-way-main-anova-robust": {
+    "title": "Robust ANOVA",
+    "data": [
+      {
+        "effsize": 0.2469672688890776,
+        "p": 0.3969849246231156,
+        "test": 0.9937662032633453,
+        "varExplained": 0.060992831902529965
+      }
+    ],
+    "footnotes": [
+      "Percentile t-bootstrap one-way ANOVA for trimmed means (20% trimming, 199 bootstrap samples).",
+      "ξ denotes the explanatory measure of effect size."
+    ]
+  },
+  "anovarobust/robust-anova-bootstrap-one-way-main-fac-five": {
+    "title": "Post Hoc Comparisons - facFive",
+    "data": [
+      {
+        "ciLower": -0.6419588225,
+        "ciUpper": 0.9075399455,
+        "contrast_A": "1",
+        "contrast_B": "2",
+        "estimate": -0.0043122626666666775,
+        "p_hochberg": 0.9045226130653266
+      },
+      {
+        "ciLower": -1.2897543708333332,
+        "ciUpper": 0.35670625200000006,
+        "contrast_A": "1",
+        "contrast_B": "3",
+        "estimate": -0.48246449425,
+        "p_hochberg": 0.1507537688442211
+      },
+      {
+        "ciLower": -0.8027115067499999,
+        "ciUpper": 0.9435292027500001,
+        "contrast_A": "1",
+        "contrast_B": "4",
+        "estimate": -0.011878500916666646,
+        "p_hochberg": 0.9849246231155779
+      },
+      {
+        "ciLower": -1.26692523,
+        "ciUpper": 0.7673820424166667,
+        "contrast_A": "1",
+        "contrast_B": "5",
+        "estimate": -0.27550904525,
+        "p_hochberg": 0.4221105527638191
+      },
+      {
+        "ciLower": -1.3070295966666667,
+        "ciUpper": 0.2738854095,
+        "contrast_A": "2",
+        "contrast_B": "3",
+        "estimate": -0.4781522315833333,
+        "p_hochberg": 0.08040201005025126
+      },
+      {
+        "ciLower": -0.9758939723333332,
+        "ciUpper": 0.6900944725833333,
+        "contrast_A": "2",
+        "contrast_B": "4",
+        "estimate": -0.007566238249999968,
+        "p_hochberg": 0.9949748743718593
+      },
+      {
+        "ciLower": -1.0606698144166669,
+        "ciUpper": 0.6609241848333334,
+        "contrast_A": "2",
+        "contrast_B": "5",
+        "estimate": -0.2711967825833333,
+        "p_hochberg": 0.36180904522613067
+      },
+      {
+        "ciLower": -0.2674155581666667,
+        "ciUpper": 1.4007095812500001,
+        "contrast_A": "3",
+        "contrast_B": "4",
+        "estimate": 0.47058599333333334,
+        "p_hochberg": 0.11055276381909551
+      },
+      {
+        "ciLower": -0.5452868264166667,
+        "ciUpper": 1.0786685916666667,
+        "contrast_A": "3",
+        "contrast_B": "5",
+        "estimate": 0.206955449,
+        "p_hochberg": 0.48241206030150763
+      },
+      {
+        "ciLower": -1.13965573125,
+        "ciUpper": 0.83219886425,
+        "contrast_A": "4",
+        "contrast_B": "5",
+        "estimate": -0.2636305443333333,
+        "p_hochberg": 0.31155778894472363
+      }
+    ],
+    "footnotes": []
+  },
+  "anovarobust/robust-anova-medians-main": {
+    "title": "Robust ANOVA",
+    "data": [
+      {
+        "critVal": 2.5392244605850105,
+        "p": 0.29,
+        "test": 1.1942716844730323
+      }
+    ],
+    "footnotes": [
+      "Heteroscedastic one-way ANOVA for medians."
+    ]
+  },
+  "anovarobust/robust-anova-trimmed-means-one-way-main-anova-robust": {
+    "title": "Robust ANOVA",
+    "data": [
+      {
+        "df1": 4,
+        "df2": 27.39537401276671,
+        "effsize": 0.2469672688890776,
+        "p": 0.4276102728561194,
+        "test": 0.9937662032633453
+      }
+    ],
+    "footnotes": [
+      "Heteroscedastic one-way ANOVA for trimmed means (20% trimming).",
+      "ξ denotes the explanatory measure of effect size."
+    ]
+  },
+  "anovarobust/robust-anova-trimmed-means-one-way-main-descriptives": {
+    "title": "Descriptives",
+    "data": [
+      {
+        "facFive": "1",
+        "mad": 0.9396690222885,
+        "mean": -0.404761084,
+        "median": -0.6449013935,
+        "n": 20,
+        "winsorSd": 0.6011193101355692
+      },
+      {
+        "facFive": "2",
+        "mad": 0.7720385997638999,
+        "mean": -0.4004488213333333,
+        "median": -0.45232853949999996,
+        "n": 20,
+        "winsorSd": 0.43817245213187556
+      },
+      {
+        "facFive": "3",
+        "mad": 0.8905697647601999,
+        "mean": 0.07770341025,
+        "median": 0.100563719,
+        "n": 20,
+        "winsorSd": 0.5884138414457905
+      },
+      {
+        "facFive": "4",
+        "mad": 0.7166765840870999,
+        "mean": -0.39288258308333335,
+        "median": -0.405936197,
+        "n": 20,
+        "winsorSd": 0.49869100683733225
+      },
+      {
+        "facFive": "5",
+        "mad": 0.8534667412593,
+        "mean": -0.12925203875000002,
+        "median": -0.115966126,
+        "n": 20,
+        "winsorSd": 0.5500508173259804
+      }
+    ],
+    "footnotes": [
+      "Trimmed Mean and Winsorized SD use 20% trimming."
+    ]
+  },
+  "anovarobust/robust-anova-trimmed-means-one-way-main-effect-size": {
+    "title": "Robust Effect Sizes",
+    "data": [
+      {
+        "ciLower": -1.3214944307173226,
+        "ciUpper": 0.6274121659022994,
+        "level1": "1",
+        "level2": "2",
+        "xi": -0.004605097619093102
+      },
+      {
+        "ciLower": -1.865829551081078,
+        "ciUpper": 0.34408991843635867,
+        "level1": "1",
+        "level2": "3",
+        "xi": -0.5152274491398392
+      },
+      {
+        "ciLower": -1.2623506742991735,
+        "ciUpper": 0.5715791181051987,
+        "level1": "1",
+        "level2": "4",
+        "xi": -0.012685140149874142
+      },
+      {
+        "ciLower": -1.682712148991053,
+        "ciUpper": 0.4737167731571294,
+        "level1": "1",
+        "level2": "5",
+        "xi": -0.2942181741679741
+      },
+      {
+        "ciLower": -2.2499756238592132,
+        "ciUpper": 0.12655476180683498,
+        "level1": "2",
+        "level2": "3",
+        "xi": -0.7005117601358759
+      },
+      {
+        "ciLower": -0.9880972370797464,
+        "ciUpper": 0.6707117701764699,
+        "level1": "2",
+        "level2": "4",
+        "xi": -0.011084835590046036
+      },
+      {
+        "ciLower": -1.653821109940346,
+        "ciUpper": 0.2834679196475424,
+        "level1": "2",
+        "level2": "5",
+        "xi": -0.3973139158664112
+      },
+      {
+        "ciLower": -0.13010209877784124,
+        "ciUpper": 1.6838482589898858,
+        "level1": "3",
+        "level2": "4",
+        "xi": 0.5133935757726642
+      },
+      {
+        "ciLower": -0.3741211608284337,
+        "ciUpper": 1.3443656838716402,
+        "level1": "3",
+        "level2": "5",
+        "xi": 0.2257814713845228
+      },
+      {
+        "ciLower": -1.4956867745951774,
+        "ciUpper": 0.47488636968986725,
+        "level1": "4",
+        "level2": "5",
+        "xi": -0.33935832182459347
+      }
+    ],
+    "footnotes": [
+      "ξ is the Algina-Keselman-Penfield robust standardised mean difference (WRS2::akp.effect)."
+    ]
+  },
+  "anovarobust/robust-anova-trimmed-means-one-way-main-fac-five": {
+    "title": "Post Hoc Comparisons - facFive",
+    "data": [
+      {
+        "ciLower": -0.8815247110011075,
+        "ciUpper": 0.872900185667774,
+        "contrast_A": "1",
+        "contrast_B": "2",
+        "estimate": -0.0043122626666666775,
+        "p_bonferroni": 1,
+        "p_hochberg": 0.9879594412386796,
+        "p_holm": 1,
+        "sig": ""
+      },
+      {
+        "ciLower": -1.4663142736723411,
+        "ciUpper": 0.5013852851723413,
+        "contrast_A": "1",
+        "contrast_B": "3",
+        "estimate": -0.48246449425,
+        "p_bonferroni": 1,
+        "p_hochberg": 0.9879594412386796,
+        "p_holm": 1,
+        "sig": ""
+      },
+      {
+        "ciLower": -0.9281228658697364,
+        "ciUpper": 0.9043658640364031,
+        "contrast_A": "1",
+        "contrast_B": "4",
+        "estimate": -0.011878500916666646,
+        "p_bonferroni": 1,
+        "p_hochberg": 0.9879594412386796,
+        "p_holm": 1,
+        "sig": ""
+      },
+      {
+        "ciLower": -1.229133867742264,
+        "ciUpper": 0.6781157772422641,
+        "contrast_A": "1",
+        "contrast_B": "5",
+        "estimate": -0.27550904525,
+        "p_bonferroni": 1,
+        "p_hochberg": 0.9879594412386796,
+        "p_holm": 1,
+        "sig": ""
+      },
+      {
+        "ciLower": -1.3424253169960223,
+        "ciUpper": 0.38612085382935557,
+        "contrast_A": "2",
+        "contrast_B": "3",
+        "estimate": -0.4781522315833333,
+        "p_bonferroni": 1,
+        "p_hochberg": 0.9879594412386796,
+        "p_holm": 1,
+        "sig": ""
+      },
+      {
+        "ciLower": -0.7851120383021895,
+        "ciUpper": 0.7699795618021896,
+        "contrast_A": "2",
+        "contrast_B": "4",
+        "estimate": -0.007566238249999968,
+        "p_bonferroni": 1,
+        "p_hochberg": 0.9879594412386796,
+        "p_holm": 1,
+        "sig": ""
+      },
+      {
+        "ciLower": -1.0973231801822025,
+        "ciUpper": 0.5549296150155361,
+        "contrast_A": "2",
+        "contrast_B": "5",
+        "estimate": -0.2711967825833333,
+        "p_bonferroni": 1,
+        "p_hochberg": 0.9879594412386796,
+        "p_holm": 1,
+        "sig": ""
+      },
+      {
+        "ciLower": -0.43366099785510476,
+        "ciUpper": 1.3748329845217715,
+        "contrast_A": "3",
+        "contrast_B": "4",
+        "estimate": 0.47058599333333334,
+        "p_bonferroni": 1,
+        "p_hochberg": 0.9879594412386796,
+        "p_holm": 1,
+        "sig": ""
+      },
+      {
+        "ciLower": -0.7354765132236316,
+        "ciUpper": 1.1493874112236315,
+        "contrast_A": "3",
+        "contrast_B": "5",
+        "estimate": 0.206955449,
+        "p_bonferroni": 1,
+        "p_hochberg": 0.9879594412386796,
+        "p_holm": 1,
+        "sig": ""
+      },
+      {
+        "ciLower": -1.1327217886924004,
+        "ciUpper": 0.6054607000257338,
+        "contrast_A": "4",
+        "contrast_B": "5",
+        "estimate": -0.2636305443333333,
+        "p_bonferroni": 1,
+        "p_hochberg": 0.9879594412386796,
+        "p_holm": 1,
+        "sig": ""
+      }
+    ],
+    "footnotes": []
+  },
+  "anovarobust/robust-anova-two-way-trimmed-means-main-anova-robust": {
+    "title": "Robust ANOVA",
+    "data": [
+      {
+        "effect": "facGender",
+        "p": 0.063,
+        "test": 3.7108484731037286
+      },
+      {
+        "effect": "facExperim",
+        "p": 0.624,
+        "test": 0.24567131714640483
+      },
+      {
+        "effect": "facGender ✻ facExperim",
+        "p": 0.711,
+        "test": 0.14081991222943957
+      }
+    ],
+    "footnotes": [
+      "Two-way ANOVA for trimmed means (20% trimming)."
+    ]
+  },
+  "anovarobust/robust-anova-two-way-trimmed-means-main-descriptives": {
+    "title": "Descriptives",
+    "data": [
+      {
+        "facExperim": "control",
+        "facGender": "f",
+        "mad": 0.5468581071239998,
+        "mean": -0.500962208736842,
+        "median": -0.611664173,
+        "n": 29,
+        "winsorSd": 0.4525147241865307
+      },
+      {
+        "facExperim": "control",
+        "facGender": "m",
+        "mad": 1.4220581965338,
+        "mean": -0.035587846769230776,
+        "median": 0.108920494,
+        "n": 21,
+        "winsorSd": 0.8639813047469899
+      },
+      {
+        "facExperim": "experimental",
+        "facGender": "f",
+        "mad": 0.6283146997133999,
+        "mean": -0.32486845407692305,
+        "median": -0.412828649,
+        "n": 21,
+        "winsorSd": 0.4476633266198392
+      },
+      {
+        "facExperim": "experimental",
+        "facGender": "m",
+        "mad": 0.707616469602,
+        "mean": -0.01124510773684211,
+        "median": 0.166778121,
+        "n": 29,
+        "winsorSd": 0.5566959794759094
+      }
+    ],
+    "footnotes": [
+      "Trimmed Mean and Winsorized SD use 20% trimming."
+    ]
+  },
+  "correlationrobust/robust-correlation-percentage-bend-two-sided-main-descriptives": {
+    "title": "Descriptives",
+    "data": [
+      {
+        "mad": 0.9382150060751999,
+        "mean": -0.24990434471666667,
+        "median": -0.38335354,
+        "n": 100,
+        "variable": "contNormal",
+        "winsorSd": 0.5649659895614656
+      },
+      {
+        "mad": 1.3904477575464,
+        "mean": 1.72587557315,
+        "median": 1.6961274775000001,
+        "n": 100,
+        "variable": "contGamma",
+        "winsorSd": 0.838930241377002
+      },
+      {
+        "mad": 1.2122742046673998,
+        "mean": 0.010542049300000005,
+        "median": 0.003635444,
+        "n": 100,
+        "variable": "contcor1",
+        "winsorSd": 0.7081770144423375
+      },
+      {
+        "mad": 1.0434667689831,
+        "mean": 0.05353056098333333,
+        "median": 0.029923148500000003,
+        "n": 100,
+        "variable": "contcor2",
+        "winsorSd": 0.6272315481813427
+      }
+    ],
+    "footnotes": [
+      "Trimmed Mean and Winsorized SD use 20% trimming."
+    ]
+  },
+  "correlationrobust/robust-correlation-percentage-bend-two-sided-main": {
+    "title": "Percentage Bend Correlation",
+    "data": [
+      {
+        "cor": "-0.055",
+        "n": 100,
+        "pval": 0.587572794673231,
+        "stat": -0.5441520258559254,
+        "var1": "contNormal",
+        "var2": "contGamma"
+      },
+      {
+        "cor": "0.133",
+        "n": 100,
+        "pval": 0.18754984517775664,
+        "stat": 1.3271285899329137,
+        "var1": "contNormal",
+        "var2": "contcor1"
+      },
+      {
+        "cor": "-0.012",
+        "n": 100,
+        "pval": 0.906583892884649,
+        "stat": -0.117652386187062,
+        "var1": "contNormal",
+        "var2": "contcor2"
+      },
+      {
+        "cor": "-0.165",
+        "n": 100,
+        "pval": 0.10190984146835436,
+        "stat": -1.6511462007049913,
+        "var1": "contGamma",
+        "var2": "contcor1"
+      },
+      {
+        "cor": "-0.081",
+        "n": 100,
+        "pval": 0.4211843652095717,
+        "stat": -0.8077612722981147,
+        "var1": "contGamma",
+        "var2": "contcor2"
+      },
+      {
+        "cor": "0.674 ***",
+        "n": 100,
+        "pval": 1.5987211554602254e-14,
+        "stat": 9.02270219279271,
+        "var1": "contcor1",
+        "var2": "contcor2"
+      }
+    ],
+    "footnotes": [
+      "* p < .05, ** p < .01, *** p < .001",
+      "Alternative hypothesis: two-sided."
+    ]
+  },
+  "correlationrobust/robust-correlation-winsorized-greater-main": {
+    "title": "Winsorized Correlation",
+    "data": [
+      {
+        "cor": "0.153",
+        "n": 100,
+        "pval": 0.06558635850776451,
+        "stat": 1.5311342756749762,
+        "var1": "contNormal",
+        "var2": "contcor1"
+      },
+      {
+        "cor": "0.005",
+        "n": 100,
+        "pval": 0.47994278657112865,
+        "stat": 0.05051498736209956,
+        "var1": "contNormal",
+        "var2": "contcor2"
+      },
+      {
+        "cor": "0.669 ***",
+        "n": 100,
+        "pval": 9.49684775264359e-13,
+        "stat": 8.905525742210346,
+        "var1": "contcor1",
+        "var2": "contcor2"
+      }
+    ],
+    "footnotes": [
+      "* p < .05, ** p < .01, *** p < .001",
+      "Alternative hypothesis: greater."
+    ]
+  },
+  "correlationrobust/robust-correlation-winsorized-less-trim-0-1-main": {
+    "title": "Winsorized Correlation",
+    "data": [
+      {
+        "cor": 0.13791840302277197,
+        "pval": 0.9140043855842592,
+        "stat": 1.3784959989817063,
+        "var1": "contNormal",
+        "var2": "contcor1"
+      }
+    ],
+    "footnotes": [
+      "Alternative hypothesis: less."
+    ]
+  },
+  "regressionlinearrobust/robust-regression-bisquare-coefficient": {
+    "title": "Robust Regression Coefficients",
+    "data": [
+      {
+        "ciLower": -0.5561088744707423,
+        "ciUpper": 0.07489584195504287,
+        "estimate": -0.2406065162578497,
+        "pval": 0.134993804079147,
+        "se": 0.16097354885168044,
+        "term": "(Intercept)",
+        "tval": -1.4946959793968533
+      },
+      {
+        "ciLower": -0.1369140237435081,
+        "ciUpper": 0.11139508036506679,
+        "estimate": -0.012759471689220668,
+        "pval": 0.8403645410597289,
+        "se": 0.06334532319654991,
+        "term": "contGamma",
+        "tval": -0.20142720954521248
+      }
+    ],
+    "footnotes": [
+      "Method: Bisquare M-estimation. P-values computed via Wald test."
+    ]
+  },
+  "regressionlinearrobust/robust-regression-descriptives-drop-rows-with-a-missing-factor-value": {
+    "title": "Descriptives",
+    "data": [
+      {
+        "mad": 1.4826,
+        "mean": 7.323529411764706,
+        "median": 7.4,
+        "n": 27,
+        "variable": "y",
+        "winsorSd": 0.8852221380073104
+      },
+      {
+        "mad": 1.4826,
+        "mean": 9.611764705882353,
+        "median": 9.8,
+        "n": 27,
+        "variable": "x",
+        "winsorSd": 0.9361678569627653
+      }
+    ],
+    "footnotes": [
+      "Trimmed Mean and Winsorized SD use 20% trimming."
+    ]
+  },
+  "regressionlinearrobust/robust-regression-descriptives-use-only-the-rows-the-model-uses": {
+    "title": "Descriptives",
+    "data": [
+      {
+        "mad": 1.40847,
+        "mean": 7.35,
+        "median": 7.45,
+        "n": 30,
+        "variable": "y",
+        "winsorSd": 0.8230096157313153
+      },
+      {
+        "mad": 1.4826,
+        "mean": 9.7,
+        "median": 9.8,
+        "n": 30,
+        "variable": "x",
+        "winsorSd": 0.8996551063295467
+      }
+    ],
+    "footnotes": [
+      "Trimmed Mean and Winsorized SD use 20% trimming."
+    ]
+  },
+  "regressionlinearrobust/robust-regression-huber-coefficient-descriptives": {
+    "title": "Descriptives",
+    "data": [
+      {
+        "mad": 0.9382150060751999,
+        "mean": -0.24990434471666667,
+        "median": -0.38335354,
+        "n": 100,
+        "variable": "contNormal",
+        "winsorSd": 0.5649659895614656
+      },
+      {
+        "mad": 1.3904477575464,
+        "mean": 1.72587557315,
+        "median": 1.6961274775000001,
+        "n": 100,
+        "variable": "contGamma",
+        "winsorSd": 0.838930241377002
+      },
+      {
+        "mad": 1.2122742046673998,
+        "mean": 0.010542049300000005,
+        "median": 0.003635444,
+        "n": 100,
+        "variable": "contcor1",
+        "winsorSd": 0.7081770144423375
+      }
+    ],
+    "footnotes": [
+      "Trimmed Mean and Winsorized SD use 20% trimming."
+    ]
+  },
+  "regressionlinearrobust/robust-regression-huber-coefficient-model-summary": {
+    "title": "Model Summary",
+    "data": [
+      {
+        "converged": "✓",
+        "nDownweight": 23,
+        "nObs": 100,
+        "scale": 0.7969408537770741
+      }
+    ],
+    "footnotes": []
+  },
+  "regressionlinearrobust/robust-regression-huber-coefficient": {
+    "title": "Robust Regression Coefficients",
+    "data": [
+      {
+        "ciLower": -0.7238871246820777,
+        "ciUpper": -0.03251734121130173,
+        "estimate": -0.3782022329466897,
+        "pval": 0.032006391776955245,
+        "se": 0.1763730836189371,
+        "term": "(Intercept)",
+        "tval": -2.1443307855512383
+      },
+      {
+        "ciLower": -0.15384683188196974,
+        "ciUpper": 0.09257985581444235,
+        "estimate": -0.0306334880337637,
+        "pval": 0.6260533914735078,
+        "se": 0.06286510610403927,
+        "term": "contGamma",
+        "tval": -0.48728921228680483
+      },
+      {
+        "ciLower": -0.06236744746828898,
+        "ciUpper": 0.30753946832149537,
+        "estimate": 0.12258601042660319,
+        "pval": 0.19392607302547318,
+        "se": 0.0943657431227214,
+        "term": "contcor1",
+        "tval": 1.2990520327613135
+      },
+      {
+        "ciLower": 0.03972197621644019,
+        "ciUpper": 0.7824381425424045,
+        "estimate": 0.4110800593794223,
+        "pval": 0.030036423530622004,
+        "se": 0.18947189136749829,
+        "term": "facGenderm",
+        "tval": 2.169609731620267
+      }
+    ],
+    "footnotes": [
+      "Method: Huber M-estimation. P-values computed via Wald test."
+    ]
+  },
+  "regressionlinearrobust/robust-regression-mm-coefficient-model-summary": {
+    "title": "Model Summary",
+    "data": [
+      {
+        "converged": "✓",
+        "nDownweight": 100,
+        "nObs": 100,
+        "scale": 0.9258955897233934
+      }
+    ],
+    "footnotes": []
+  },
+  "regressionlinearrobust/robust-regression-mm-coefficient": {
+    "title": "Robust Regression Coefficients",
+    "data": [
+      {
+        "ciLower": -0.6456311480673415,
+        "ciUpper": 0.18461347256453373,
+        "estimate": -0.23050883775140388,
+        "pval": 0.1526295674552051,
+        "se": 0.16116064435791405,
+        "term": "(Intercept)",
+        "tval": -1.430304766214993
+      },
+      {
+        "ciLower": -0.17836330178297566,
+        "ciUpper": 0.14834946687556344,
+        "estimate": -0.015006917453706121,
+        "pval": 0.8129427211430632,
+        "se": 0.06341894787212882,
+        "term": "contGamma",
+        "tval": -0.2366314478121659
+      }
+    ],
+    "footnotes": [
+      "Method: MM-estimation. P-values computed via Wald test."
+    ]
+  },
+  "verified-ancovarobust/ancova-matches-wrs2-vignette-electric-company-data-jasp-defaults": {
+    "title": "Robust ANCOVA",
+    "data": [
+      {
+        "ciLower": -23.043515819611667,
+        "ciUpper": 3.767691643787469,
+        "covariate": 11.5,
+        "n1": 22,
+        "n2": 21,
+        "p": 0.05794488138171183,
+        "se": 4.840808663428923,
+        "test": 1.990971500428032,
+        "trDiff": -9.637912087912099
+      },
+      {
+        "ciLower": -14.362983819800327,
+        "ciUpper": -0.08601618019968438,
+        "covariate": 50.3,
+        "n1": 41,
+        "n2": 24,
+        "p": 0.009590236974973632,
+        "se": 2.6427040934380557,
+        "test": 2.733752907841154,
+        "trDiff": -7.224500000000006
+      },
+      {
+        "ciLower": -7.92010479255551,
+        "ciUpper": 1.6528825703332943,
+        "covariate": 78.8,
+        "n1": 73,
+        "n2": 66,
+        "p": 0.09022385540397049,
+        "se": 1.8280045875065383,
+        "test": 1.7142249710573552,
+        "trDiff": -3.133611111111108
+      },
+      {
+        "ciLower": -8.599840775769195,
+        "ciUpper": -0.5971902633671107,
+        "covariate": 99.6,
+        "n1": 65,
+        "n2": 62,
+        "p": 0.0034603673611823815,
+        "se": 1.5216129815005994,
+        "test": 3.0221321554664597,
+        "trDiff": -4.598515519568153
+      },
+      {
+        "ciLower": -6.839017755101725,
+        "ciUpper": -0.47727854119456126,
+        "covariate": 113.9,
+        "n1": 48,
+        "n2": 43,
+        "p": 0.003542423336668321,
+        "se": 1.1881370212876228,
+        "test": 3.078894170121632,
+        "trDiff": -3.6581481481481433
+      }
+    ],
+    "footnotes": [
+      "Group 1: control; Group 2: treatment",
+      "Trimmed means compared using 20% trimming."
+    ]
+  },
+  "verified-anovarepeatedmeasuresrobust/bwtrim-matches-wrs2-vignette-hangover-mixed-design": {
+    "title": "Robust Repeated Measures ANOVA",
+    "data": [
+      {
+        "df1": 1,
+        "df2": 14.484705917079438,
+        "effect": "group",
+        "p": 0.021751154297693143,
+        "test": 6.608673483726178
+      },
+      {
+        "df1": 2,
+        "df2": 15.417298401099021,
+        "effect": "time",
+        "p": 0.029010265867959184,
+        "test": 4.493121550311128
+      },
+      {
+        "df1": 2,
+        "df2": 15.417298401099021,
+        "effect": "group ✻ time",
+        "p": 0.57899539851255,
+        "test": 0.566295774040395
+      }
+    ],
+    "footnotes": [
+      "Trimmed means (20% trimming)."
+    ]
+  },
+  "verified-anovarepeatedmeasuresrobust/rmanova-matches-wrs2-vignette-hangover-control": {
+    "title": "Robust Repeated Measures ANOVA",
+    "data": [
+      {
+        "df1": 2,
+        "df2": 22,
+        "effect": "time",
+        "p": 0.09025536223306507,
+        "test": 2.6883053285587493
+      }
+    ],
+    "footnotes": [
+      "Trimmed means (20% trimming)."
+    ]
+  },
+  "verified-anovarepeatedmeasuresrobust/rmmcp-post-hoc-matches-wrs2-vignette-hangover-control": {
+    "title": "Post Hoc Comparisons - time",
+    "data": [
+      {
+        "ciLower": -7.471915362130639,
+        "ciUpper": 2.1385820287973067,
+        "contrast_A": "Time1",
+        "contrast_B": "Time2",
+        "p": 0.1458841713227237,
+        "p_hochberg": 0.43765251396817106,
+        "psihat": -2.6666666666666665
+      },
+      {
+        "ciLower": -3.172647470100188,
+        "ciUpper": 1.172647470100188,
+        "contrast_A": "Time1",
+        "contrast_B": "Time3",
+        "p": 0.22085341004696635,
+        "p_hochberg": 0.4417068200939327,
+        "psihat": -1
+      },
+      {
+        "ciLower": -2.5782582477223084,
+        "ciUpper": 3.5782582477223084,
+        "contrast_A": "Time2",
+        "contrast_B": "Time3",
+        "p": 0.655827851330351,
+        "p_hochberg": 0.655827851330351,
+        "psihat": 0.5
+      }
+    ],
+    "footnotes": []
+  },
+  "verified-anovarobust/lincon-post-hoc-matches-wrs2-vignette-anorexia": {
+    "title": "Post Hoc Comparisons - Treat",
+    "data": [
+      {
+        "ciLower": -3.037085237968435,
+        "ciUpper": 8.962085237968425,
+        "contrast_A": "CBT",
+        "contrast_B": "Cont",
+        "estimate": 2.9624999999999955,
+        "p_hochberg": 0.2220064780453299
+      },
+      {
+        "ciLower": -12.334902956261203,
+        "ciUpper": 0.11672113807938356,
+        "contrast_A": "CBT",
+        "contrast_B": "FT",
+        "estimate": -6.109090909090909,
+        "p_hochberg": 0.038853677995663194
+      },
+      {
+        "ciLower": -16.082545966515596,
+        "ciUpper": -2.0606358516662118,
+        "contrast_A": "Cont",
+        "contrast_B": "FT",
+        "estimate": -9.071590909090904,
+        "p_hochberg": 0.008796368858426273
+      }
+    ],
+    "footnotes": []
+  },
+  "verified-anovarobust/med1way-matches-wrs2-vignette-anorexia-seed-123": {
+    "title": "Robust ANOVA",
+    "data": [
+      {
+        "critVal": 2.8398165307931897,
+        "p": 0.008,
+        "test": 4.570840626616106
+      }
+    ],
+    "footnotes": [
+      "Heteroscedastic one-way ANOVA for medians."
+    ]
+  },
+  "verified-anovarobust/t1way-matches-wrs2-vignette-anorexia-weight-change": {
+    "title": "Robust ANOVA",
+    "data": [
+      {
+        "df1": 2,
+        "df2": 24.88968874745543,
+        "effsize": 0.549121012084309,
+        "p": 0.009622541758557701,
+        "test": 5.628616838934206
+      }
+    ],
+    "footnotes": [
+      "Heteroscedastic one-way ANOVA for trimmed means (20% trimming).",
+      "ξ denotes the explanatory measure of effect size."
+    ]
+  },
+  "verified-anovarobust/t2way-matches-wrs2-vignette-beer-goggles": {
+    "title": "Robust ANOVA",
+    "data": [
+      {
+        "effect": "gender",
+        "p": 0.209,
+        "test": 1.6666666666666643
+      },
+      {
+        "effect": "alcohol",
+        "p": 0.001,
+        "test": 48.28450140748184
+      },
+      {
+        "effect": "gender ✻ alcohol",
+        "p": 0.001,
+        "test": 26.257184493261278
+      }
+    ],
+    "footnotes": [
+      "Two-way ANOVA for trimmed means (20% trimming)."
+    ]
+  },
+  "verified-correlationrobust/wincor-matches-wrs2-winall-vignette-hangover-alcoholic-time1-3": {
+    "title": "Winsorized Correlation",
+    "data": [
+      {
+        "cor": 0.2651174161446036,
+        "pval": 0.27046166273236816,
+        "stat": 1.16654129231958,
+        "var1": "Time1",
+        "var2": "Time2"
+      },
+      {
+        "cor": 0.4875146582600037,
+        "pval": 0.039348903450662887,
+        "stat": 2.368931919686892,
+        "var1": "Time1",
+        "var2": "Time3"
+      },
+      {
+        "cor": 0.6790588635514425,
+        "pval": 0.002844932937392075,
+        "stat": 3.924623689379907,
+        "var1": "Time2",
+        "var2": "Time3"
+      }
+    ],
+    "footnotes": [
+      "Alternative hypothesis: two-sided."
+    ]
+  },
+  "verified-regressionlinearrobust/rlm-huber-matches-mass-reference-brownlee-s-stackloss-data-coefficient": {
+    "title": "Robust Regression Coefficients",
+    "data": [
+      {
+        "estimate": -41.02653105223289,
+        "pval": 2.8737805255427395e-05,
+        "se": 9.807347196400569,
+        "term": "(Intercept)",
+        "tval": -4.183244483002518
+      },
+      {
+        "estimate": 0.8293738688877149,
+        "pval": 8.670880085293573e-14,
+        "se": 0.11118034601573136,
+        "term": "Air.Flow",
+        "tval": 7.459716565105522
+      },
+      {
+        "estimate": 0.9261081840890716,
+        "pval": 0.002270559736402237,
+        "se": 0.30340809530679713,
+        "term": "Water.Temp",
+        "tval": 3.052351596461587
+      },
+      {
+        "estimate": -0.12784916031159738,
+        "pval": 0.32109382049442853,
+        "se": 0.12885258512702616,
+        "term": "Acid.Conc.",
+        "tval": -0.9922126140159347
+      }
+    ],
+    "footnotes": [
+      "Method: Huber M-estimation. P-values computed via Wald test."
+    ]
+  },
+  "verified-regressionlinearrobust/rlm-huber-matches-mass-reference-brownlee-s-stackloss-data-model-summary": {
+    "title": "Model Summary",
+    "data": [
+      {
+        "converged": "✓",
+        "nDownweight": 3,
+        "nObs": 21,
+        "scale": 2.440713794814842
+      }
+    ],
+    "footnotes": []
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "manifest_version": 1,
+  "name": "jaspRobustNeo",
+  "title": "Robust Statistics (NEO)",
+  "version": "0.1.0",
+  "runtime": "python",
+  "package": "jasp_robust",
+  "protocol_version": 1,
+  "ui_api": 1,
+  "author": "JASP Team",
+  "maintainer": "JASP Team <info@jasp-stats.org>",
+  "website": "jasp-stats.org",
+  "license": "GPL (>= 2)",
+  "description": "Robust statistical analyses for NEO JASP covering robust ANOVA, ANCOVA, and repeated measures ANOVA (WRS2), robust linear regression via M- and MM-estimation (MASS::rlm), and robust correlation (percentage bend, Winsorized).",
+  "analyses": [
+    "AnovaRobust",
+    "AnovaRepeatedMeasuresRobust",
+    "AncovaRobust",
+    "RegressionLinearRobust",
+    "CorrelationRobust"
+  ]
+}

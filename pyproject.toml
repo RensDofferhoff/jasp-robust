@@ -1,0 +1,28 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "jasp-robust"
+version = "0.1.0"
+description = "Robust Statistics module for NEO JASP (WRS2 trimmed-mean/median/bootstrap ANOVA, RM-ANOVA, ANCOVA, Correlation, and MASS::rlm M/MM Linear Regression)."
+requires-python = ">=3.12"
+dependencies = [
+    "altair>=5.0",
+    "jasp-graphs",
+    "jasp-sdk",
+    "jasp-stats",
+    "numpy>=2.0",
+    "polars>=1.15",
+    "pydantic>=2.0",
+    "scipy>=1.14",
+]
+
+[project.entry-points."jasp.modules"]
+jasp_robust = "jasp_robust:MODULE"
+
+[project.urls]
+Repository = "https://github.com/RensDofferhoff/jasp-robust"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/jasp_robust"]

@@ -34,7 +34,7 @@ from ._wrs2 import pbcor, robust_summary, wincor
 class CorrelationRobustOptions(BaseModel):
     model_config = ConfigDict(populate_by_name=True, extra="ignore")
 
-    variables: list[str] = Field(default_factory=list)
+    variables: list[str] = jasp.Vars(min_numeric_levels=2)
     correlation_method: str = Field(default="percentageBend", alias="correlationMethod")
     trim_proportion: float = Field(default=0.2, alias="trimProportion")
     sample_size: bool = Field(default=False, alias="sampleSize")

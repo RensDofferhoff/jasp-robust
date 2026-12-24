@@ -195,23 +195,27 @@ def test_layer0_error_conditions(debug_ds: jasp.Dataset, tmp_path: Path):
     )
     assert _find_node(r3.document, "rm_error").level == "error"
 
-    # ANCOVA with > 2-level factor -> error callout
-    r4 = _run(
-        "AncovaRobust",
-        debug_ds,
-        {
-            "dependent": "contNormal",
-            "fixedFactors": ["facFive"],
-            "covariates": ["contGamma"],
-        },
-    )
-    assert _find_node(r4.document, "ancova_error").level == "error"
+    # ANCOVA with > 2-level factor -> declarative OptionValidationError
+    with pytest.raises(jasp.OptionValidationError) as exc_ancova:
+        _run(
+            "AncovaRobust",
+            debug_ds,
+            {
+                "dependent": "contNormal",
+                "fixedFactors": ["facFive"],
+                "covariates": ["contGamma"],
+            },
+        )
+    assert exc_ancova.value.errors[0].option == "fixedFactors"
+    assert exc_ancova.value.errors[0].code == "max_levels"
 
-    # Correlation with zero-variance column -> error callout
+    # Correlation with zero-variance column -> declarative OptionValidationError
     df_const = pl.DataFrame({"a": [1.0, 1.0, 1.0, 1.0, 1.0], "b": [1.0, 2.0, 3.0, 4.0, 5.0]})
     ds_const = make_dataset(df_const, tmp_path / "const.arrow")
-    r5 = _run("CorrelationRobust", ds_const, {"variables": ["a", "b"]})
-    assert _find_node(r5.document, "corr_error").level == "error"
+    with pytest.raises(jasp.OptionValidationError) as exc_corr:
+        _run("CorrelationRobust", ds_const, {"variables": ["a", "b"]})
+    assert exc_corr.value.errors[0].option == "variables"
+    assert exc_corr.value.errors[0].code == "min_numeric_levels"
 
     # Regression with infinite value -> error callout
     df_inf = pl.DataFrame({"y": [1.0, float("inf"), 3.0, 4.0, 5.0], "x": [1.0, 2.0, 3.0, 4.0, 5.0]})

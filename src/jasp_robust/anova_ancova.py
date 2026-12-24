@@ -61,7 +61,7 @@ class _BaseAnovaAncovaOptions(BaseModel):
     model_config = ConfigDict(populate_by_name=True, extra="ignore")
 
     dependent: str = ""
-    fixed_factors: list[str] = Field(default_factory=list, alias="fixedFactors")
+    fixed_factors: list[str] = jasp.Vars(alias="fixedFactors", min_levels=2)
     robust_method: str = Field(default="trimmedMeans", alias="robustMethod")
     trim_proportion: float = Field(default=0.2, alias="trimProportion")
     bootstrap_samples: int = Field(default=599, alias="bootstrapSamples")
@@ -143,7 +143,8 @@ class AnovaRobustOptions(_BaseAnovaAncovaOptions):
 
 
 class AncovaRobustOptions(_BaseAnovaAncovaOptions):
-    covariates: list[str] = Field(default_factory=list)
+    fixed_factors: list[str] = jasp.Vars(alias="fixedFactors", min_levels=2, max_levels=2)
+    covariates: list[str] = jasp.Vars(min_numeric_levels=2)
 
 
 # ── Complete-Case Extraction Helper ──────────────────────────────────────────

@@ -39,8 +39,8 @@ class RegressionLinearRobustOptions(BaseModel):
     model_config = ConfigDict(populate_by_name=True, extra="ignore")
 
     dependent: str = ""
-    covariates: list[str] = Field(default_factory=list)
-    factors: list[str] = Field(default_factory=list)
+    covariates: list[str] = jasp.Vars(min_numeric_levels=2)
+    factors: list[str] = jasp.Vars(min_levels=2)
     estimation_method: str = Field(default="huber", alias="estimationMethod")
     coefficient_estimate: bool = Field(default=True, alias="coefficientEstimate")
     coefficient_ci: bool = Field(default=False, alias="coefficientCi")

@@ -56,8 +56,8 @@ class AnovaRepeatedMeasuresRobustOptions(BaseModel):
     repeated_measures_cells: list[str] = Field(
         default_factory=list, alias="repeatedMeasuresCells"
     )
-    between_subject_factors: list[str] = Field(
-        default_factory=list, alias="betweenSubjectFactors"
+    between_subject_factors: list[str] = jasp.Vars(
+        alias="betweenSubjectFactors", min_levels=2
     )
     robust_method: str = Field(default="trimmedMeans", alias="robustMethod")
     trim_proportion: float = Field(default=0.2, alias="trimProportion")

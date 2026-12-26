@@ -575,7 +575,13 @@ def lincon(
             )
             continue
         se = math.sqrt(se2)
-        df = (se2 ** 2) / ((d[i] ** 2) / (hs[i] - 1.0) + (d[j] ** 2) / (hs[j] - 1.0))
+        m_d = max(d[i], d[j])
+        if m_d <= 0.0 or not math.isfinite(m_d):
+            df = float("nan")
+        else:
+            r1 = d[i] / m_d
+            r2 = d[j] / m_d
+            df = ((r1 + r2) ** 2) / ((r1 ** 2) / (hs[i] - 1.0) + (r2 ** 2) / (hs[j] - 1.0))
         t_val = abs(psi) / se
         p_raw = float(2.0 * stats.t.sf(t_val, df))
         crit = smm_crit(alpha, c_cnt, df)
@@ -741,8 +747,13 @@ def rmanova(x_mat: np.ndarray, tr: float = 0.2) -> dict[str, float]:
     v_bar = float(np.mean(v_cov))
     v_row = np.mean(v_cov, axis=1)
     vtilde = v_cov - v_row[:, None] - v_row[None, :] + v_bar
-    denom_gg = (j_cnt - 1.0) * float(np.sum(vtilde ** 2))
-    eps_gg = (float(np.trace(vtilde)) ** 2) / denom_gg if denom_gg > 0.0 else 1.0
+    v_scale = float(np.max(np.abs(vtilde))) if vtilde.size else 0.0
+    if v_scale > 0.0 and math.isfinite(v_scale):
+        vt_s = vtilde / v_scale
+        denom_gg = (j_cnt - 1.0) * float(np.sum(vt_s ** 2))
+        eps_gg = (float(np.trace(vt_s)) ** 2) / denom_gg if denom_gg > 0.0 else 1.0
+    else:
+        eps_gg = 1.0
     # Huynh-Feldt adjustment (exact WRS2::rmanova formula)
     hf_denom = (j_cnt - 1.0) * (n - 1.0 - (j_cnt - 1.0) * eps_gg)
     eps_hf = (n * (j_cnt - 1.0) * eps_gg - 2.0) / hf_denom if hf_denom > 0.0 else 1.0
@@ -1061,7 +1072,12 @@ def _yuen_two_sample(y1: np.ndarray, y2: np.ndarray, tr: float = 0.2) -> tuple[f
     if se2 <= 0.0 or not math.isfinite(se2):
         return diff, float("nan"), float("nan"), float("nan"), float("nan")
     se = math.sqrt(se2)
-    df = (se2 ** 2) / ((d1 ** 2) / (h1 - 1.0) + (d2 ** 2) / (h2 - 1.0))
+    m_d = max(d1, d2)
+    if m_d <= 0.0 or not math.isfinite(m_d):
+        return diff, se, float("nan"), float("nan"), float("nan")
+    r1 = d1 / m_d
+    r2 = d2 / m_d
+    df = ((r1 + r2) ** 2) / ((r1 ** 2) / (h1 - 1.0) + (r2 ** 2) / (h2 - 1.0))
     t_signed = diff / se
     p_val = float(2.0 * stats.t.sf(abs(t_signed), df))
     return diff, se, df, t_signed, p_val

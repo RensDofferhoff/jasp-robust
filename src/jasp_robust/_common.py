@@ -1,13 +1,12 @@
-"""Shared QML option unwrapping, D11 display-name helpers, and robust descriptives."""
+"""Shared domain coercers, D11 display-name helpers, and robust descriptives."""
 
 from __future__ import annotations
 
 import math
-import re
-from typing import Any
+from typing import Annotated, Any
 
 import numpy as np
-from pydantic import BaseModel, Field
+from pydantic import BeforeValidator, Field
 
 import jasp
 import jasp_graphs as jg
@@ -19,57 +18,11 @@ WILCOX_CITATION = (
 )
 
 
-# ── QML Wire Envelope Unwrapping ─────────────────────────────────────────────
-
-
-def unwrap_qml(val: Any) -> Any:
-    """Unwrap JASP QML envelopes (`{value, types}`, `{value, optionKey}`, `{$jaspFloat}`)."""
-    if isinstance(val, dict):
-        if "$jaspFloat" in val:
-            raw = val["$jaspFloat"]
-            if raw == "Inf":
-                return float("inf")
-            if raw == "-Inf":
-                return float("-inf")
-            if raw == "NaN":
-                return float("nan")
-            return float(raw)
-        if "value" in val and ("types" in val or "optionKey" in val):
-            return unwrap_qml(val["value"])
-    return val
-
-
-def coerce_str_list(val: Any) -> list[str]:
-    v = unwrap_qml(val)
-    if v is None:
-        return []
-    if isinstance(v, str):
-        return [v] if v else []
-    if isinstance(v, list):
-        out: list[str] = []
-        for item in v:
-            u = unwrap_qml(item)
-            if isinstance(u, str) and u:
-                out.append(u)
-        return out
-    return []
-
-
-def coerce_single_str(val: Any) -> str:
-    v = unwrap_qml(val)
-    if v is None:
-        return ""
-    if isinstance(v, list):
-        for item in v:
-            u = unwrap_qml(item)
-            if isinstance(u, str) and u:
-                return u
-        return ""
-    return str(v)
+# ── Domain-Specific QML Field Coercers ───────────────────────────────────────
 
 
 def coerce_term_list(raw: Any) -> list[list[str]]:
-    val = unwrap_qml(raw)
+    val = jasp.qml.unwrap_qml(raw)
     if not val:
         return []
     if isinstance(val, str):
@@ -77,69 +30,69 @@ def coerce_term_list(raw: Any) -> list[list[str]]:
     out: list[list[str]] = []
     if isinstance(val, list):
         for el in val:
-            u = unwrap_qml(el)
+            u = jasp.qml.unwrap_qml(el)
             if isinstance(u, dict):
-                comps = coerce_str_list(u.get("components") if "components" in u else u.get("variable"))
+                comps = jasp.qml.coerce_str_list(
+                    u.get("components") if "components" in u else u.get("variable")
+                )
             else:
-                comps = coerce_str_list(u)
+                comps = jasp.qml.coerce_str_list(u)
             if comps:
                 out.append(comps)
     return out
 
 
-class RMFactorSpec(BaseModel):
-    name: str
-    levels: list[str] = Field(default_factory=list)
+class RMFactorSpec(jasp.OptionsModel):
+    name: jasp.QmlStr = ""
+    levels: jasp.QmlVars = Field(default_factory=list)
 
 
 def coerce_rm_factors(raw: Any) -> list[dict[str, Any]]:
-    val = unwrap_qml(raw)
+    val = jasp.qml.unwrap_qml(raw)
     if not isinstance(val, list):
         return []
     out: list[dict[str, Any]] = []
     for el in val:
-        u = unwrap_qml(el)
+        u = jasp.qml.unwrap_qml(el)
+        if isinstance(u, RMFactorSpec):
+            out.append({"name": u.name, "levels": list(u.levels)})
+            continue
         if not isinstance(u, dict):
             continue
         name = str(u.get("name") or "")
-        lvls = [str(unwrap_qml(x)) for x in (u.get("levels") or []) if str(unwrap_qml(x))]
+        lvls = [str(jasp.qml.unwrap_qml(x)) for x in (u.get("levels") or []) if str(jasp.qml.unwrap_qml(x))]
         if name:
             out.append({"name": name, "levels": lvls})
     return out
 
 
 def coerce_rm_cells(raw: Any) -> list[str]:
-    val = unwrap_qml(raw)
+    val = jasp.qml.unwrap_qml(raw)
     if val is None:
         return []
     if isinstance(val, str):
         return [val]
     if isinstance(val, list):
-        return [str(unwrap_qml(x) or "") for x in val]
+        return [str(jasp.qml.unwrap_qml(x) or "") for x in val]
     return []
 
 
-def normalize_ci_level(val: Any) -> float:
-    v = unwrap_qml(val)
-    if v is None:
-        return 0.95
-    f = float(v)
-    if math.isfinite(f) and 1.0 < f <= 100.0:
-        f = f / 100.0
-    return f
-
-
 def normalize_trim(val: Any) -> float:
-    v = unwrap_qml(val)
-    if v is None:
+    f = jasp.qml.coerce_optional_float(val, allow_inf=False)
+    if f is None:
         return 0.2
-    f = float(v)
-    if math.isfinite(f) and 1.0 < f <= 50.0:
+    if 1.0 < f <= 50.0:
         f = f / 100.0
     return max(0.0, min(0.4999, f))
 
 
-# ── Display Names, ID Slugging & Table Cell Sanitization ─────────────────────
+QmlTrim = Annotated[float, BeforeValidator(normalize_trim)]
+QmlTerms = Annotated[list[list[str]], BeforeValidator(coerce_term_list)]
+QmlRMFactors = Annotated[list[RMFactorSpec], BeforeValidator(coerce_rm_factors)]
+QmlRMCells = Annotated[list[str], BeforeValidator(coerce_rm_cells)]
+
+
+# ── Display Names & Table Cell Sanitization ──────────────────────────────────
 
 
 def build_display_map(data: jasp.Dataset, cols: list[str]) -> dict[str, str]:
@@ -156,14 +109,6 @@ def build_display_map(data: jasp.Dataset, cols: list[str]) -> dict[str, str]:
 
 def display_of(col: str, dmap: dict[str, str]) -> str:
     return dmap.get(col) or jg.decode_label(col)
-
-
-def safe_slug(text: str) -> str:
-    """Create a D11-token-free structural ID slug."""
-    decoded = jg.decode_label(str(text))
-    slug = jasp.slug_node_id(decoded)
-    slug = re.sub(r"[^A-Za-z0-9_]+", "_", slug).strip("_")
-    return slug or "item"
 
 
 def sanitize_num(val: Any) -> Any:
@@ -206,10 +151,6 @@ def robust_desc_columns() -> list[jasp.TableColumn]:
         jasp.TableColumn(key="winsorSd", label="Winsorized SD", type="number"),
         jasp.TableColumn(key="mad", label="MAD", type="number"),
     ]
-
-
-def make_footnotes(prefix: str, texts: list[str]) -> list[jasp.Footnote]:
-    return [jasp.Footnote(id=f"{prefix}_fn_{i}", text=t) for i, t in enumerate(texts) if t]
 
 
 def robust_desc_footnote(tr: float, *, is_median_method: bool = False) -> str:

@@ -8,22 +8,17 @@ from typing import Any
 
 import numpy as np
 import polars as pl
-from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 import jasp
 
 from ._common import (
+    QmlTrim,
     build_display_map,
-    coerce_single_str,
-    coerce_str_list,
     display_of,
     get_row_ids,
     has_infinity,
-    make_footnotes,
-    normalize_trim,
     robust_desc_columns,
     robust_desc_footnote,
-    safe_slug,
     sanitize_row,
     sig_stars,
 )
@@ -31,33 +26,15 @@ from ._plots import build_correlation_scatter_plot
 from ._wrs2 import pbcor, robust_summary, wincor
 
 
-class CorrelationRobustOptions(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="ignore")
-
-    variables: list[str] = jasp.Vars(min_numeric_levels=2)
-    correlation_method: str = Field(default="percentageBend", alias="correlationMethod")
-    trim_proportion: float = Field(default=0.2, alias="trimProportion")
-    sample_size: bool = Field(default=False, alias="sampleSize")
-    significance_flagged: bool = Field(default=False, alias="significanceFlagged")
-    descriptives_table: bool = Field(default=False, alias="descriptivesTable")
-    alternative: str = Field(default="twoSided")
-    scatter_plot: bool = Field(default=False, alias="scatterPlot")
-
-    @model_validator(mode="before")
-    @classmethod
-    def _coerce_wire(cls, raw: Any) -> Any:
-        if not isinstance(raw, dict):
-            return raw
-        d = dict(raw)
-        if "variables" in d:
-            d["variables"] = coerce_str_list(d["variables"])
-        for key in ("correlationMethod", "correlation_method", "alternative"):
-            if key in d:
-                d[key] = coerce_single_str(d[key])
-        for key in ("trimProportion", "trim_proportion"):
-            if key in d:
-                d[key] = normalize_trim(d[key])
-        return d
+class CorrelationRobustOptions(jasp.OptionsModel):
+    variables: jasp.QmlVars = jasp.Vars(min_numeric_levels=2)
+    correlation_method: jasp.QmlStr = "percentageBend"
+    trim_proportion: QmlTrim = 0.2
+    sample_size: jasp.QmlBool = False
+    significance_flagged: jasp.QmlBool = False
+    descriptives_table: jasp.QmlBool = False
+    alternative: jasp.QmlStr = "twoSided"
+    scatter_plot: jasp.QmlBool = False
 
 
 # ── Granular Per-Pair & Per-Variable Cached Steps ────────────────────────────
@@ -160,7 +137,7 @@ def correlation_robust(
             table_title,
             columns=cols,
             rows=[],
-            footnotes=make_footnotes("corr", fn_texts),
+            footnotes=fn_texts,
         )
         return report
 
@@ -208,7 +185,7 @@ def correlation_robust(
             "Descriptives",
             columns=desc_cols,
             rows=desc_rows,
-            footnotes=make_footnotes("corr_desc", [robust_desc_footnote(trim)]),
+            footnotes=[robust_desc_footnote(trim)],
         )
 
     # ── Pairwise Correlations (looped per pair OUTSIDE step!) ────────────────
@@ -248,7 +225,7 @@ def correlation_robust(
         table_title,
         columns=cols,
         rows=corr_rows,
-        footnotes=make_footnotes("corr", fn_texts),
+        footnotes=fn_texts,
     )
 
     # ── Scatter Plots ────────────────────────────────────────────────────────
@@ -269,7 +246,7 @@ def correlation_robust(
             chart = build_correlation_scatter_plot(
                 xc, yc, row_ids=rids_c, x_label=d1, y_label=d2
             )
-            pid = f"scatter_{idx}_{safe_slug(d1)}_{safe_slug(d2)}"
+            pid = jasp.safe_slug_id("scatter", f"{d1}_{d2}", idx)
             scatter_nodes.append(
                 jasp.VegaLitePlotNode(id=pid, title=f"{d1} - {d2}", spec=chart.to_dict())
             )

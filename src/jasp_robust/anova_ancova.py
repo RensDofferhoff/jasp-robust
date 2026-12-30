@@ -8,7 +8,7 @@ from typing import Any
 
 import numpy as np
 import polars as pl
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import Field
 
 import jasp
 import jasp_stats as js
@@ -16,22 +16,16 @@ import jasp_stats as js
 from ._common import (
     INTERACTION_SEP,
     WILCOX_CITATION,
+    QmlTerms,
+    QmlTrim,
     build_display_map,
-    coerce_single_str,
-    coerce_str_list,
-    coerce_term_list,
     display_of,
     get_row_ids,
     has_infinity,
-    make_footnotes,
-    normalize_ci_level,
-    normalize_trim,
     robust_desc_columns,
     robust_desc_footnote,
-    safe_slug,
     sanitize_row,
     sig_stars,
-    unwrap_qml,
 )
 from ._plots import (
     build_ancova_scatter_plot,
@@ -57,94 +51,40 @@ from ._wrs2 import (
 # ── Options Models ───────────────────────────────────────────────────────────
 
 
-class _BaseAnovaAncovaOptions(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="ignore")
-
-    dependent: str = ""
-    fixed_factors: list[str] = jasp.Vars(alias="fixedFactors", min_levels=2)
-    robust_method: str = Field(default="trimmedMeans", alias="robustMethod")
-    trim_proportion: float = Field(default=0.2, alias="trimProportion")
-    bootstrap_samples: int = Field(default=599, alias="bootstrapSamples")
-    descriptives_table: bool = Field(default=False, alias="descriptivesTable")
-    descriptive_plot_horizontal_axis: str = Field(default="", alias="descriptivePlotHorizontalAxis")
-    descriptive_plot_separate_lines: str = Field(default="", alias="descriptivePlotSeparateLines")
-    descriptive_plot_separate_plot: str = Field(default="", alias="descriptivePlotSeparatePlot")
-    descriptive_plot_error_bar: bool = Field(default=True, alias="descriptivePlotErrorBar")
-    descriptive_plot_error_bar_type: str = Field(default="ci", alias="descriptivePlotErrorBarType")
-    descriptive_plot_ci_level: float = Field(default=0.95, alias="descriptivePlotCiLevel")
-    normalize_error_bars_descriptives: bool = Field(
-        default=True, alias="normalizeErrorBarsDescriptives"
-    )
-    rain_cloud_horizontal_axis: str = Field(default="", alias="rainCloudHorizontalAxis")
-    rain_cloud_separate_plots: str = Field(default="", alias="rainCloudSeparatePlots")
-    rain_cloud_horizontal_display: bool = Field(default=False, alias="rainCloudHorizontalDisplay")
-    rain_cloud_y_axis_label: str = Field(default="", alias="rainCloudYAxisLabel")
-
-    @model_validator(mode="before")
-    @classmethod
-    def _coerce_wire(cls, raw: Any) -> Any:
-        if not isinstance(raw, dict):
-            return raw
-        d = dict(raw)
-        for key in (
-            "dependent",
-            "robustMethod",
-            "robust_method",
-            "descriptivePlotHorizontalAxis",
-            "descriptive_plot_horizontal_axis",
-            "descriptivePlotSeparateLines",
-            "descriptive_plot_separate_lines",
-            "descriptivePlotSeparatePlot",
-            "descriptive_plot_separate_plot",
-            "descriptivePlotErrorBarType",
-            "descriptive_plot_error_bar_type",
-            "rainCloudHorizontalAxis",
-            "rain_cloud_horizontal_axis",
-            "rainCloudSeparatePlots",
-            "rain_cloud_separate_plots",
-            "rainCloudYAxisLabel",
-            "rain_cloud_y_axis_label",
-        ):
-            if key in d:
-                d[key] = coerce_single_str(d[key])
-        for key in ("fixedFactors", "fixed_factors", "covariates"):
-            if key in d:
-                d[key] = coerce_str_list(d[key])
-        for key in ("postHocTerms", "post_hoc_terms"):
-            if key in d:
-                d[key] = coerce_term_list(d[key])
-        for key in ("trimProportion", "trim_proportion"):
-            if key in d:
-                d[key] = normalize_trim(d[key])
-        for key in (
-            "postHocCiLevel",
-            "post_hoc_ci_level",
-            "descriptivePlotCiLevel",
-            "descriptive_plot_ci_level",
-        ):
-            if key in d:
-                d[key] = normalize_ci_level(d[key])
-        for key in ("bootstrapSamples", "bootstrap_samples"):
-            if key in d:
-                v = unwrap_qml(d[key])
-                d[key] = int(v) if v is not None else 599
-        return d
+class _BaseAnovaAncovaOptions(jasp.OptionsModel):
+    dependent: jasp.QmlVar = ""
+    fixed_factors: jasp.QmlVars = jasp.Vars(min_levels=2)
+    robust_method: jasp.QmlStr = "trimmedMeans"
+    trim_proportion: QmlTrim = 0.2
+    bootstrap_samples: jasp.QmlInt = 599
+    descriptives_table: jasp.QmlBool = False
+    descriptive_plot_horizontal_axis: jasp.QmlVar = ""
+    descriptive_plot_separate_lines: jasp.QmlVar = ""
+    descriptive_plot_separate_plot: jasp.QmlVar = ""
+    descriptive_plot_error_bar: jasp.QmlBool = True
+    descriptive_plot_error_bar_type: jasp.QmlStr = "ci"
+    descriptive_plot_ci_level: jasp.QmlCI = 0.95
+    normalize_error_bars_descriptives: jasp.QmlBool = True
+    rain_cloud_horizontal_axis: jasp.QmlVar = ""
+    rain_cloud_separate_plots: jasp.QmlVar = ""
+    rain_cloud_horizontal_display: jasp.QmlBool = False
+    rain_cloud_y_axis_label: jasp.QmlStr = ""
 
 
 class AnovaRobustOptions(_BaseAnovaAncovaOptions):
-    effect_size_table: bool = Field(default=False, alias="effectSizeTable")
-    post_hoc_terms: list[list[str]] = Field(default_factory=list, alias="postHocTerms")
-    post_hoc_correction_hochberg: bool = Field(default=True, alias="postHocCorrectionHochberg")
-    post_hoc_correction_bonferroni: bool = Field(default=False, alias="postHocCorrectionBonferroni")
-    post_hoc_correction_holm: bool = Field(default=False, alias="postHocCorrectionHolm")
-    post_hoc_ci: bool = Field(default=False, alias="postHocCi")
-    post_hoc_ci_level: float = Field(default=0.95, alias="postHocCiLevel")
-    post_hoc_significance_flag: bool = Field(default=False, alias="postHocSignificanceFlag")
+    effect_size_table: jasp.QmlBool = False
+    post_hoc_terms: QmlTerms = Field(default_factory=list)
+    post_hoc_correction_hochberg: jasp.QmlBool = True
+    post_hoc_correction_bonferroni: jasp.QmlBool = False
+    post_hoc_correction_holm: jasp.QmlBool = False
+    post_hoc_ci: jasp.QmlBool = False
+    post_hoc_ci_level: jasp.QmlCI = 0.95
+    post_hoc_significance_flag: jasp.QmlBool = False
 
 
 class AncovaRobustOptions(_BaseAnovaAncovaOptions):
-    fixed_factors: list[str] = jasp.Vars(alias="fixedFactors", min_levels=2, max_levels=2)
-    covariates: list[str] = jasp.Vars(min_numeric_levels=2)
+    fixed_factors: jasp.QmlVars = jasp.Vars(min_levels=2, max_levels=2)
+    covariates: jasp.QmlVars = jasp.Vars(min_numeric_levels=2)
 
 
 # ── Complete-Case Extraction Helper ──────────────────────────────────────────
@@ -374,7 +314,7 @@ def _emit_descriptives_table(
     cols.extend(robust_desc_columns())
 
     eff_tr = 0.0 if is_median else tr
-    footnotes = make_footnotes("desc", [robust_desc_footnote(eff_tr, is_median_method=is_median)])
+    footnotes = [robust_desc_footnote(eff_tr, is_median_method=is_median)]
 
     if not ready:
         report.table("descriptivesTable", "Descriptives", columns=cols, rows=[], footnotes=footnotes)
@@ -446,7 +386,7 @@ def _emit_descriptive_and_raincloud_plots(
                 df_sub = df_p[idx_m]
                 rids_sub = [rids_p[k] for k in idx_m]
                 title = f"{display_of(sep_plot, dmap)}: {plv}"
-                pid = f"descriptives_plot_{idx}_{safe_slug(plv)}"
+                pid = jasp.safe_slug_id("descriptives_plot", str(plv), idx)
             else:
                 df_sub = df_p
                 rids_sub = rids_p
@@ -519,7 +459,7 @@ def _emit_descriptive_and_raincloud_plots(
                 df_sub = df_rc[idx_m]
                 rids_sub = [rids_rc[k] for k in idx_m]
                 title = f"{display_of(rc_sep, dmap)}: {plv}"
-                pid = f"raincloud_{idx}_{safe_slug(plv)}"
+                pid = jasp.safe_slug_id("raincloud", str(plv), idx)
             else:
                 df_sub = df_rc
                 rids_sub = rids_rc
@@ -695,7 +635,7 @@ def _run_anova_impl(
         "Robust ANOVA",
         columns=cols,
         rows=rows,
-        footnotes=make_footnotes("anova", fn_texts),
+        footnotes=fn_texts,
     )
 
     # Descriptives table
@@ -713,10 +653,9 @@ def _run_anova_impl(
             jasp.TableColumn(key="ciLower", label="Lower", type="number", overtitle="95% CI"),
             jasp.TableColumn(key="ciUpper", label="Upper", type="number", overtitle="95% CI"),
         ]
-        es_fns = make_footnotes(
-            "es",
-            ["ξ is the Algina-Keselman-Penfield robust standardised mean difference (WRS2::akp.effect)."],
-        )
+        es_fns = [
+            "ξ is the Algina-Keselman-Penfield robust standardised mean difference (WRS2::akp.effect)."
+        ]
         if n_fac != 1:
             report.callout(
                 "effect_size_error",
@@ -766,7 +705,7 @@ def _run_anova_impl(
                 continue
             term_col = comps_term[0]
             term_disp = INTERACTION_SEP.join(display_of(c, dmap) for c in comps_term)
-            tid = f"posthoc_{term_idx}_{safe_slug(term_disp)}"
+            tid = jasp.safe_slug_id("posthoc", term_disp, term_idx)
             t_title = f"Post Hoc Comparisons - {term_disp}"
 
             if method == "medians":
@@ -948,7 +887,7 @@ def ancova_robust(data: jasp.Dataset, opts: AncovaRobustOptions) -> jasp.Report:
         "Robust ANCOVA",
         columns=anc_cols,
         rows=rows,
-        footnotes=make_footnotes("ancova", fn_texts),
+        footnotes=fn_texts,
     )
 
     if opts.descriptives_table:

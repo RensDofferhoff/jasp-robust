@@ -7,21 +7,16 @@ from typing import Any
 
 import numpy as np
 import polars as pl
-from pydantic import BaseModel, ConfigDict, Field, model_validator
 from scipy import stats
 
 import jasp
 
 from ._common import (
+    QmlTrim,
     build_display_map,
-    coerce_single_str,
-    coerce_str_list,
     display_of,
     get_row_ids,
     has_infinity,
-    make_footnotes,
-    normalize_ci_level,
-    normalize_trim,
     robust_desc_columns,
     robust_desc_footnote,
     sanitize_row,
@@ -35,41 +30,19 @@ from ._rlm import fit_rlm
 from ._wrs2 import robust_summary
 
 
-class RegressionLinearRobustOptions(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="ignore")
-
-    dependent: str = ""
-    covariates: list[str] = jasp.Vars(min_numeric_levels=2)
-    factors: list[str] = jasp.Vars(min_levels=2)
-    estimation_method: str = Field(default="huber", alias="estimationMethod")
-    coefficient_estimate: bool = Field(default=True, alias="coefficientEstimate")
-    coefficient_ci: bool = Field(default=False, alias="coefficientCi")
-    coefficient_ci_level: float = Field(default=0.95, alias="coefficientCiLevel")
-    descriptives_table: bool = Field(default=False, alias="descriptivesTable")
-    descriptives_trim_proportion: float = Field(default=0.2, alias="descriptivesTrimProportion")
-    residual_vs_fitted_plot: bool = Field(default=False, alias="residualVsFittedPlot")
-    residual_qq_plot: bool = Field(default=False, alias="residualQqPlot")
-    weights_plot: bool = Field(default=False, alias="weightsPlot")
-
-    @model_validator(mode="before")
-    @classmethod
-    def _coerce_wire(cls, raw: Any) -> Any:
-        if not isinstance(raw, dict):
-            return raw
-        d = dict(raw)
-        for key in ("dependent", "estimationMethod", "estimation_method"):
-            if key in d:
-                d[key] = coerce_single_str(d[key])
-        for key in ("covariates", "factors"):
-            if key in d:
-                d[key] = coerce_str_list(d[key])
-        for key in ("coefficientCiLevel", "coefficient_ci_level"):
-            if key in d:
-                d[key] = normalize_ci_level(d[key])
-        for key in ("descriptivesTrimProportion", "descriptives_trim_proportion"):
-            if key in d:
-                d[key] = normalize_trim(d[key])
-        return d
+class RegressionLinearRobustOptions(jasp.OptionsModel):
+    dependent: jasp.QmlVar = ""
+    covariates: jasp.QmlVars = jasp.Vars(min_numeric_levels=2)
+    factors: jasp.QmlVars = jasp.Vars(min_levels=2)
+    estimation_method: jasp.QmlStr = "huber"
+    coefficient_estimate: jasp.QmlBool = True
+    coefficient_ci: jasp.QmlBool = False
+    coefficient_ci_level: jasp.QmlCI = 0.95
+    descriptives_table: jasp.QmlBool = False
+    descriptives_trim_proportion: QmlTrim = 0.2
+    residual_vs_fitted_plot: jasp.QmlBool = False
+    residual_qq_plot: jasp.QmlBool = False
+    weights_plot: jasp.QmlBool = False
 
 
 # ── Complete-Case Design Builder ─────────────────────────────────────────────
@@ -213,7 +186,7 @@ def regression_linear_robust(
         jasp.TableColumn(key="converged", label="Converged", type="string"),
     ]
 
-    coef_fns = make_footnotes("coef", [f"Method: {method_label}. P-values computed via Wald test."])
+    coef_fns = [f"Method: {method_label}. P-values computed via Wald test."]
 
     if not ready:
         if opts.coefficient_estimate:
@@ -252,7 +225,7 @@ def regression_linear_robust(
             "Descriptives",
             columns=desc_cols,
             rows=desc_rows,
-            footnotes=make_footnotes("reg_desc", [robust_desc_footnote(tr_desc)]),
+            footnotes=[robust_desc_footnote(tr_desc)],
         )
 
     # ── Coefficient Table ────────────────────────────────────────────────────

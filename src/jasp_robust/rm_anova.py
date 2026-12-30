@@ -7,7 +7,7 @@ from typing import Any
 
 import numpy as np
 import polars as pl
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import Field
 
 import jasp
 import jasp_stats as js
@@ -15,25 +15,18 @@ import jasp_stats as js
 from ._common import (
     INTERACTION_SEP,
     WILCOX_CITATION,
-    RMFactorSpec,
+    QmlRMCells,
+    QmlRMFactors,
+    QmlTerms,
+    QmlTrim,
     build_display_map,
-    coerce_rm_cells,
-    coerce_rm_factors,
-    coerce_single_str,
-    coerce_str_list,
-    coerce_term_list,
     display_of,
     get_row_ids,
     has_infinity,
-    make_footnotes,
-    normalize_ci_level,
-    normalize_trim,
     robust_desc_columns,
     robust_desc_footnote,
-    safe_slug,
     sanitize_row,
     sig_stars,
-    unwrap_qml,
 )
 from ._plots import build_descriptives_interval_plot, build_raincloud_plot
 from ._wrs2 import (
@@ -47,97 +40,32 @@ from ._wrs2 import (
 )
 
 
-class AnovaRepeatedMeasuresRobustOptions(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, extra="ignore")
-
-    repeated_measures_factors: list[RMFactorSpec] = Field(
-        default_factory=list, alias="repeatedMeasuresFactors"
-    )
-    repeated_measures_cells: list[str] = Field(
-        default_factory=list, alias="repeatedMeasuresCells"
-    )
-    between_subject_factors: list[str] = jasp.Vars(
-        alias="betweenSubjectFactors", min_levels=2
-    )
-    robust_method: str = Field(default="trimmedMeans", alias="robustMethod")
-    trim_proportion: float = Field(default=0.2, alias="trimProportion")
-    bootstrap_samples: int = Field(default=599, alias="bootstrapSamples")
-    descriptives_table: bool = Field(default=False, alias="descriptivesTable")
-    post_hoc_terms: list[list[str]] = Field(default_factory=list, alias="postHocTerms")
-    post_hoc_correction_hochberg: bool = Field(default=True, alias="postHocCorrectionHochberg")
-    post_hoc_correction_bonferroni: bool = Field(default=False, alias="postHocCorrectionBonferroni")
-    post_hoc_correction_holm: bool = Field(default=False, alias="postHocCorrectionHolm")
-    post_hoc_ci: bool = Field(default=False, alias="postHocCi")
-    post_hoc_ci_level: float = Field(default=0.95, alias="postHocCiLevel")
-    post_hoc_significance_flag: bool = Field(default=False, alias="postHocSignificanceFlag")
-    descriptive_plot_horizontal_axis: str = Field(default="", alias="descriptivePlotHorizontalAxis")
-    descriptive_plot_separate_lines: str = Field(default="", alias="descriptivePlotSeparateLines")
-    descriptive_plot_separate_plot: str = Field(default="", alias="descriptivePlotSeparatePlot")
-    descriptive_plot_error_bar: bool = Field(default=True, alias="descriptivePlotErrorBar")
-    descriptive_plot_error_bar_type: str = Field(default="ci", alias="descriptivePlotErrorBarType")
-    descriptive_plot_ci_level: float = Field(default=0.95, alias="descriptivePlotCiLevel")
-    normalize_error_bars_descriptives: bool = Field(
-        default=True, alias="normalizeErrorBarsDescriptives"
-    )
-    rain_cloud_horizontal_axis: str = Field(default="", alias="rainCloudHorizontalAxis")
-    rain_cloud_separate_plots: str = Field(default="", alias="rainCloudSeparatePlots")
-    rain_cloud_horizontal_display: bool = Field(default=False, alias="rainCloudHorizontalDisplay")
-    rain_cloud_y_axis_label: str = Field(default="", alias="rainCloudYAxisLabel")
-
-    @model_validator(mode="before")
-    @classmethod
-    def _coerce_wire(cls, raw: Any) -> Any:
-        if not isinstance(raw, dict):
-            return raw
-        d = dict(raw)
-        for key in ("repeatedMeasuresFactors", "repeated_measures_factors"):
-            if key in d:
-                d[key] = coerce_rm_factors(d[key])
-        for key in ("repeatedMeasuresCells", "repeated_measures_cells"):
-            if key in d:
-                d[key] = coerce_rm_cells(d[key])
-        for key in ("betweenSubjectFactors", "between_subject_factors"):
-            if key in d:
-                d[key] = coerce_str_list(d[key])
-        for key in ("postHocTerms", "post_hoc_terms"):
-            if key in d:
-                d[key] = coerce_term_list(d[key])
-        for key in (
-            "robustMethod",
-            "robust_method",
-            "descriptivePlotHorizontalAxis",
-            "descriptive_plot_horizontal_axis",
-            "descriptivePlotSeparateLines",
-            "descriptive_plot_separate_lines",
-            "descriptivePlotSeparatePlot",
-            "descriptive_plot_separate_plot",
-            "descriptivePlotErrorBarType",
-            "descriptive_plot_error_bar_type",
-            "rainCloudHorizontalAxis",
-            "rain_cloud_horizontal_axis",
-            "rainCloudSeparatePlots",
-            "rain_cloud_separate_plots",
-            "rainCloudYAxisLabel",
-            "rain_cloud_y_axis_label",
-        ):
-            if key in d:
-                d[key] = coerce_single_str(d[key])
-        for key in ("trimProportion", "trim_proportion"):
-            if key in d:
-                d[key] = normalize_trim(d[key])
-        for key in (
-            "postHocCiLevel",
-            "post_hoc_ci_level",
-            "descriptivePlotCiLevel",
-            "descriptive_plot_ci_level",
-        ):
-            if key in d:
-                d[key] = normalize_ci_level(d[key])
-        for key in ("bootstrapSamples", "bootstrap_samples"):
-            if key in d:
-                v = unwrap_qml(d[key])
-                d[key] = int(v) if v is not None else 599
-        return d
+class AnovaRepeatedMeasuresRobustOptions(jasp.OptionsModel):
+    repeated_measures_factors: QmlRMFactors = Field(default_factory=list)
+    repeated_measures_cells: QmlRMCells = Field(default_factory=list)
+    between_subject_factors: jasp.QmlVars = jasp.Vars(min_levels=2)
+    robust_method: jasp.QmlStr = "trimmedMeans"
+    trim_proportion: QmlTrim = 0.2
+    bootstrap_samples: jasp.QmlInt = 599
+    descriptives_table: jasp.QmlBool = False
+    post_hoc_terms: QmlTerms = Field(default_factory=list)
+    post_hoc_correction_hochberg: jasp.QmlBool = True
+    post_hoc_correction_bonferroni: jasp.QmlBool = False
+    post_hoc_correction_holm: jasp.QmlBool = False
+    post_hoc_ci: jasp.QmlBool = False
+    post_hoc_ci_level: jasp.QmlCI = 0.95
+    post_hoc_significance_flag: jasp.QmlBool = False
+    descriptive_plot_horizontal_axis: jasp.QmlVar = ""
+    descriptive_plot_separate_lines: jasp.QmlVar = ""
+    descriptive_plot_separate_plot: jasp.QmlVar = ""
+    descriptive_plot_error_bar: jasp.QmlBool = True
+    descriptive_plot_error_bar_type: jasp.QmlStr = "ci"
+    descriptive_plot_ci_level: jasp.QmlCI = 0.95
+    normalize_error_bars_descriptives: jasp.QmlBool = True
+    rain_cloud_horizontal_axis: jasp.QmlVar = ""
+    rain_cloud_separate_plots: jasp.QmlVar = ""
+    rain_cloud_horizontal_display: jasp.QmlBool = False
+    rain_cloud_y_axis_label: jasp.QmlStr = ""
 
 
 # ── Complete-Case Wide Matrix Extractor ──────────────────────────────────────
@@ -407,7 +335,7 @@ def anova_repeated_measures_robust(
         "Robust Repeated Measures ANOVA",
         columns=main_cols,
         rows=rows,
-        footnotes=make_footnotes("rm", fn_texts),
+        footnotes=fn_texts,
     )
 
     # ── Descriptives Table ───────────────────────────────────────────────────
@@ -441,7 +369,7 @@ def anova_repeated_measures_robust(
             "Descriptives",
             columns=desc_cols,
             rows=desc_rows,
-            footnotes=make_footnotes("rm_desc", [robust_desc_footnote(tr)]),
+            footnotes=[robust_desc_footnote(tr)],
         )
 
     # ── Post Hoc Comparisons ─────────────────────────────────────────────────
@@ -463,7 +391,7 @@ def anova_repeated_measures_robust(
             term_disp = INTERACTION_SEP.join(
                 rm_name if c == rm_name else display_of(c, dmap) for c in comps_term
             )
-            tid = f"rm_posthoc_{idx}_{safe_slug(term_disp)}"
+            tid = jasp.safe_slug_id("rm_posthoc", term_disp, idx)
             t_title = f"Post Hoc Comparisons - {term_disp}"
 
             is_within = len(comps_term) == 1 and comps_term[0] == rm_name
@@ -487,9 +415,9 @@ def anova_repeated_measures_robust(
                         title=t_title,
                         columns=ph_cols,
                         rows=[],
-                        footnotes=make_footnotes(
-                            tid,
+                        footnotes=jasp.make_footnotes(
                             ["Robust post hoc tests are only available for within-subjects factors."],
+                            prefix=f"{tid}_fn",
                         ),
                     )
                 )
@@ -592,7 +520,7 @@ def anova_repeated_measures_robust(
                 if plv is not None and p_col is not None:
                     m = p_col == plv
                     title = f"{p_lbl}: {plv}"
-                    pid = f"rm_descriptives_plot_{idx}_{safe_slug(str(plv))}"
+                    pid = jasp.safe_slug_id("rm_descriptives_plot", str(plv), idx)
                 else:
                     m = np.ones(len(long_y), dtype=bool)
                     title = f"{x_lbl}"
@@ -631,7 +559,7 @@ def anova_repeated_measures_robust(
                 if plv is not None and p_col is not None:
                     m = p_col == plv
                     title = f"{p_lbl}: {plv}"
-                    pid = f"rm_raincloud_{idx}_{safe_slug(str(plv))}"
+                    pid = jasp.safe_slug_id("rm_raincloud", str(plv), idx)
                 else:
                     m = np.ones(len(long_y), dtype=bool)
                     title = f"{x_lbl}"

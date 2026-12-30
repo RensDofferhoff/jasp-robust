@@ -8,9 +8,9 @@ from typing import Any, Sequence
 import altair as alt
 import numpy as np
 import polars as pl
-from scipy import stats
 
 import jasp_graphs as jg
+import jasp_stats as js
 
 
 def compute_interval_stats(
@@ -26,16 +26,14 @@ def compute_interval_stats(
     n = len(arr)
     if n == 0:
         return float("nan"), float("nan"), float("nan")
-    mean = float(np.mean(arr))
+    mean, sd = js.safe_mean_and_std(arr, ddof=1)
     if n < 2:
         return mean, mean, mean
-    se = float(np.std(arr, ddof=1)) / math.sqrt(n) * morey_factor
+    se = sd / math.sqrt(n) * morey_factor
     if error_bar_type == "se":
-        half = se
-    else:
-        t_crit = float(stats.t.ppf(0.5 + ci_level / 2.0, df=n - 1))
-        half = t_crit * se
-    return mean, mean - half, mean + half
+        return mean, mean - se, mean + se
+    lo, hi = js.t_ci(mean, se, df=float(n - 1), ci_level=ci_level)
+    return mean, (float("nan") if lo is None else lo), (float("nan") if hi is None else hi)
 
 
 def build_descriptives_interval_plot(

@@ -87,7 +87,7 @@ def _extract_rm_matrix(
     mask = np.ones(df.height, dtype=bool)
     num_cols: list[np.ndarray] = []
     for c in rm_cells:
-        s = df[c].cast(pl.Float64)
+        s = jasp.series_to_numeric(df[c])
         arr = s.fill_null(float("nan")).to_numpy()
         if has_infinity(arr):
             raise ValueError("Repeated measures variable contains infinite values.")

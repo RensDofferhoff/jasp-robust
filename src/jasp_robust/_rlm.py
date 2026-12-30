@@ -16,6 +16,7 @@ import numpy as np
 from scipy import stats
 
 import jasp
+import jasp_stats as js
 
 
 def psi_huber(u: np.ndarray, k: float = 1.345, deriv: int = 0) -> np.ndarray:
@@ -231,7 +232,7 @@ def fit_rlm(
             tval = np.full(p, float("nan"), dtype=np.float64)
             pval = np.full(p, float("nan"), dtype=np.float64)
         else:
-            kappa = 1.0 + p * float(np.var(psip, ddof=1)) / (n * mn * mn)
+            kappa = 1.0 + p * js.safe_var(psip, ddof=1) / (n * mn * mn)
             stddev = math.sqrt(s_sq) * (kappa / mn)
             _, r_mat = np.linalg.qr(x_scaled, mode="reduced")
             rinv = np.linalg.solve(r_mat, np.eye(p, dtype=np.float64))

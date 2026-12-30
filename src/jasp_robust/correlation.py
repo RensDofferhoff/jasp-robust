@@ -10,6 +10,7 @@ import numpy as np
 import polars as pl
 
 import jasp
+import jasp_stats as js
 
 from ._common import (
     QmlTrim,
@@ -49,8 +50,8 @@ def _step_corr_pair(
     trim: float,
 ) -> dict[str, Any]:
     df = sub_data.to_polars()
-    x = df[v1].cast(pl.Float64).fill_null(float("nan")).to_numpy()
-    y = df[v2].cast(pl.Float64).fill_null(float("nan")).to_numpy()
+    x = jasp.series_to_numeric(df[v1]).fill_null(float("nan")).to_numpy()
+    y = jasp.series_to_numeric(df[v2]).fill_null(float("nan")).to_numpy()
     mask = np.isfinite(x) & np.isfinite(y)
     xc, yc = x[mask], y[mask]
     try:
@@ -84,7 +85,7 @@ def _step_corr_var_desc(
     trim: float,
 ) -> dict[str, Any]:
     df = sub_data.to_polars()
-    vals = df[var].cast(pl.Float64).fill_null(float("nan")).to_numpy()
+    vals = jasp.series_to_numeric(df[var]).fill_null(float("nan")).to_numpy()
     return robust_summary(vals, tr=trim)
 
 
@@ -145,7 +146,7 @@ def correlation_robust(
     sub_all = data.select(vars_list)
     df_all = sub_all.to_polars()
     for v in vars_list:
-        s = df_all[v].cast(pl.Float64)
+        s = jasp.series_to_numeric(df_all[v])
         arr = s.fill_null(float("nan")).to_numpy()
         if has_infinity(arr):
             report.callout(
@@ -162,7 +163,7 @@ def correlation_robust(
                 level="error",
             )
             return report
-        if float(np.std(finite, ddof=1)) == 0.0:
+        if js.safe_std(finite, ddof=1) == 0.0:
             report.callout(
                 "corr_error",
                 f"Variable '{display_of(v, dmap)}' has zero variance.",
@@ -236,8 +237,8 @@ def correlation_robust(
             sub_p = data.select([v1, v2])
             df_p = sub_p.to_polars()
             rids_p = get_row_ids(sub_p, df_p.height)
-            x = df_p[v1].cast(pl.Float64).fill_null(float("nan")).to_numpy()
-            y = df_p[v2].cast(pl.Float64).fill_null(float("nan")).to_numpy()
+            x = jasp.series_to_numeric(df_p[v1]).fill_null(float("nan")).to_numpy()
+            y = jasp.series_to_numeric(df_p[v2]).fill_null(float("nan")).to_numpy()
             mask = np.isfinite(x) & np.isfinite(y)
             xc, yc = x[mask], y[mask]
             rids_c = [r for r, ok in zip(rids_p, mask.tolist()) if ok]

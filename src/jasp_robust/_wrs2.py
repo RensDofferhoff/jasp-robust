@@ -19,6 +19,7 @@ import numpy as np
 from scipy import integrate, optimize, stats
 
 import jasp
+import jasp_stats as js
 
 
 # ── Core Robust Location, Scale & Critical Value Primitives ──────────────────
@@ -65,7 +66,7 @@ def winvar(x: np.ndarray, tr: float = 0.2) -> float:
     arr = arr[np.isfinite(arr)]
     if len(arr) < 2:
         return float("nan")
-    return float(np.var(winval(arr, tr), ddof=1))
+    return js.safe_var(winval(arr, tr), ddof=1)
 
 
 def wincov(x: np.ndarray, y: np.ndarray, tr: float = 0.2) -> float:
@@ -76,7 +77,7 @@ def wincov(x: np.ndarray, y: np.ndarray, tr: float = 0.2) -> float:
         return float("nan")
     wx = winval(ax, tr)
     wy = winval(ay, tr)
-    return float(np.cov(wx, wy, ddof=1)[0, 1])
+    return js.safe_cov_pair(wx, wy, ddof=1)
 
 
 def trimse(x: np.ndarray, tr: float = 0.2) -> float:
@@ -197,12 +198,11 @@ def smm_crit(alpha: float, c_count: int, df: float) -> float:
 
 
 def _contrast_mat(m: int) -> np.ndarray:
-    """Adjacent-difference contrast matrix of shape `(m - 1, m)`."""
-    c = np.zeros((m - 1, m), dtype=np.float64)
-    for i in range(m - 1):
-        c[i, i] = 1.0
-        c[i, i + 1] = -1.0
-    return c
+    """Adjacent-difference contrast matrix of shape `(m - 1, m)` via `jasp_stats.build_contrast_matrix`."""
+    built = js.build_contrast_matrix([str(i) for i in range(m)], "repeated")
+    if built is None:
+        return np.zeros((0, max(m, 0)), dtype=np.float64)
+    return built[0].T.copy()
 
 
 def _johansen_q_and_p(
@@ -697,21 +697,19 @@ def akp_effect(
             return float("nan")
         return c_tr * (trimmed_mean(u, tr) - trimmed_mean(v, tr)) / sd
 
-    est = _calc(a1, a2)
-    rng = np.random.default_rng(seed)
-    boots: list[float] = []
-    for b in range(nboot):
-        if b % 25 == 0:
-            jasp.check_cancelled()
-        u_b = a1[rng.integers(0, len(a1), size=len(a1))]
-        v_b = a2[rng.integers(0, len(a2), size=len(a2))]
-        val = _calc(u_b, v_b)
-        if math.isfinite(val):
-            boots.append(val)
-    if len(boots) >= 5:
-        bs = np.sort(np.asarray(boots))
-        lo = float(np.quantile(bs, alpha / 2.0))
-        hi = float(np.quantile(bs, 1.0 - alpha / 2.0))
+    boot_res = js.bootstrap_ci(
+        (a1, a2),
+        _calc,
+        n_boot=nboot,
+        ci_level=1.0 - alpha,
+        method="percentile",
+        seed=seed,
+        paired=False,
+        check_cancelled=jasp.check_cancelled,
+    )
+    est = boot_res.estimate
+    if boot_res.n_boot >= 5:
+        lo, hi = boot_res.ci_lower, boot_res.ci_upper
     else:
         lo, hi = float("nan"), float("nan")
     return {"xi": est, "ci_lower": lo, "ci_upper": hi}
@@ -1028,8 +1026,8 @@ def sppba_sppbb_sppbi(
 def _near_mask(x: np.ndarray, pt: float, fr: float = 1.0) -> np.ndarray:
     m = r_mad(x)
     if not math.isfinite(m) or m <= 0.0:
-        sd = float(np.std(x, ddof=1)) if len(x) > 1 else 0.0
-        m = sd if sd > 0.0 else 1e-12
+        sd = js.safe_std(x, ddof=1) if len(x) > 1 else 0.0
+        m = sd if (math.isfinite(sd) and sd > 0.0) else 1e-12
     return np.abs(x - pt) <= fr * m
 
 
@@ -1250,11 +1248,11 @@ def wincor(x: np.ndarray, y: np.ndarray, tr: float = 0.2) -> dict[str, float | i
         raise ValueError("Too few observations remain after Winsorizing for correlation test.")
     wx = winval(ax, tr)
     wy = winval(ay, tr)
-    sx = float(np.std(wx, ddof=1))
-    sy = float(np.std(wy, ddof=1))
-    if sx <= 0.0 or sy <= 0.0:
+    sx = js.safe_std(wx, ddof=1)
+    sy = js.safe_std(wy, ddof=1)
+    if not (math.isfinite(sx) and math.isfinite(sy)) or sx <= 0.0 or sy <= 0.0:
         raise ValueError("Zero Winsorized variance in at least one variable.")
-    r = max(-1.0, min(1.0, float(np.corrcoef(wx, wy)[0, 1])))
+    r = max(-1.0, min(1.0, js.safe_corrcoef_pair(wx, wy)))
     if abs(r) >= 1.0:
         t_stat = math.copysign(float("inf"), r)
         p_val = 0.0

@@ -7,9 +7,9 @@ from typing import Any
 
 import numpy as np
 import polars as pl
-from scipy import stats
 
 import jasp
+import jasp_stats as js
 
 from ._common import (
     QmlTrim,
@@ -64,7 +64,7 @@ def _extract_regression_data(
 
     mask = np.ones(df.height, dtype=bool)
     for nc in numeric_cols:
-        s = df[nc].cast(pl.Float64)
+        s = jasp.series_to_numeric(df[nc])
         arr = s.fill_null(float("nan")).to_numpy()
         if has_infinity(arr):
             raise ValueError("Numeric variable contains infinite values.")
@@ -78,8 +78,8 @@ def _extract_regression_data(
     if df_clean.height < 3:
         raise ValueError("At least 3 complete observations are required for robust regression.")
     for nc in numeric_cols:
-        arr = df_clean[nc].cast(pl.Float64).to_numpy()
-        if float(np.std(arr, ddof=1)) == 0.0:
+        arr = jasp.series_to_numeric(df_clean[nc]).to_numpy()
+        if js.safe_std(arr, ddof=1) == 0.0:
             raise ValueError("A numeric variable has zero variance.")
     for fc in factors:
         obs = set(df_clean[fc].cast(pl.String).unique().to_list())
@@ -99,28 +99,30 @@ def _step_rlm_fit(
     estimation_method: str,
 ) -> dict[str, Any]:
     df, rids, level_map = _extract_regression_data(sub_data, dep, list(covariates), list(factors))
-    n = df.height
-    y = df[dep].cast(pl.Float64).to_numpy()
+    y = jasp.series_to_numeric(df[dep]).to_numpy()
 
-    x_cols: list[np.ndarray] = [np.ones(n, dtype=np.float64)]
-    # Store structured term descriptors (decoded cleanly outside the step)
+    data_dict: dict[str, Any] = {}
     term_specs: list[tuple[str, str | None]] = [("(Intercept)", None)]
-
     for cov in covariates:
-        x_cols.append(df[cov].cast(pl.Float64).to_numpy())
+        data_dict[cov] = jasp.series_to_numeric(df[cov]).to_numpy()
         term_specs.append((cov, None))
-
     for fac in factors:
         lvls = level_map[fac]
         if len(lvls) < 2:
             raise ValueError("Factor predictor must have at least 2 observed levels.")
-        f_str = df[fac].cast(pl.String).to_numpy()
+        data_dict[fac] = df[fac].cast(pl.String).to_list()
         for lv in lvls[1:]:
-            x_cols.append((f_str == lv).astype(np.float64))
             term_specs.append((fac, lv))
 
-    x_mat = np.column_stack(x_cols)
-    fit = fit_rlm(x_mat, y, method=estimation_method, maxit=20, acc=1e-4, seed=1)
+    dm = js.build_design_matrix(
+        data_dict,
+        [*covariates, *factors],
+        factors=list(factors),
+        factor_levels={fac: level_map[fac] for fac in factors},
+        contrast="treatment",
+        intercept=True,
+    )
+    fit = fit_rlm(dm.X, y, method=estimation_method, maxit=20, acc=1e-4, seed=1)
     fit["term_specs"] = term_specs
     fit["row_ids"] = rids
     return fit
@@ -136,7 +138,7 @@ def _step_reg_var_desc(
     tr: float,
 ) -> dict[str, Any]:
     df, _, _ = _extract_regression_data(sub_data, dep, list(covariates), list(factors))
-    vals = df[target_var].cast(pl.Float64).to_numpy()
+    vals = jasp.series_to_numeric(df[target_var]).to_numpy()
     return robust_summary(vals, tr=tr)
 
 
@@ -230,7 +232,6 @@ def regression_linear_robust(
 
     # ── Coefficient Table ────────────────────────────────────────────────────
     if opts.coefficient_estimate:
-        z_crit = float(stats.norm.ppf(0.5 + opts.coefficient_ci_level / 2.0))
         coef_rows: list[dict[str, Any]] = []
         for (col_or_int, lvl), est, se, tv, pv in zip(
             fit["term_specs"],
@@ -254,12 +255,9 @@ def regression_linear_robust(
                 "pval": pv,
             }
             if opts.coefficient_ci:
-                if math.isfinite(est) and math.isfinite(se):
-                    row["ciLower"] = est - z_crit * se
-                    row["ciUpper"] = est + z_crit * se
-                else:
-                    row["ciLower"] = float("nan")
-                    row["ciUpper"] = float("nan")
+                ci_lo, ci_hi = js.z_ci(est, se, opts.coefficient_ci_level)
+                row["ciLower"] = float("nan") if ci_lo is None else ci_lo
+                row["ciUpper"] = float("nan") if ci_hi is None else ci_hi
             coef_rows.append(sanitize_row(row))
 
         report.table(

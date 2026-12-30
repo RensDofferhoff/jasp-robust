@@ -107,14 +107,14 @@ def _extract_complete_df(
 
     # Check infinity on numeric columns before dropping NaNs
     for nc in numeric_cols:
-        arr = df[nc].cast(pl.Float64).to_numpy()
+        arr = jasp.series_to_numeric(df[nc]).to_numpy()
         if has_infinity(arr):
             raise ValueError(f"Variable contains infinite values.")
 
     # Complete cases (non-null and finite for numeric; non-null for factors)
     mask = np.ones(df.height, dtype=bool)
     for nc in numeric_cols:
-        s = df[nc].cast(pl.Float64)
+        s = jasp.series_to_numeric(df[nc])
         mask &= s.is_not_null().to_numpy() & np.isfinite(s.fill_null(float("nan")).to_numpy())
     for fc in factor_cols:
         mask &= df[fc].is_not_null().to_numpy()

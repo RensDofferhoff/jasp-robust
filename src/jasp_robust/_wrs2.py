@@ -501,36 +501,78 @@ def med1way(
 
 
 def med2way(cells: list[np.ndarray], j_cnt: int, k_cnt: int) -> dict[str, float]:
-    """Two-way heteroscedastic ANOVA for medians (`WRS2::med2way`)."""
+    """Two-way heteroscedastic ANOVA for medians matching `WRS2::med2way` (Wilcox, 2012).
+
+    `cells` must be ordered row-major over `(level_A, level_B)` of length `j_cnt * k_cnt`.
+    """
+    if j_cnt < 2 or k_cnt < 2:
+        raise ValueError("Two-way median ANOVA requires at least 2 levels for each factor.")
     if len(cells) != j_cnt * k_cnt:
         raise ValueError("Two-way median ANOVA requires complete non-empty cells.")
-    meds = np.array([float(np.median(y)) for y in cells], dtype=np.float64)
-    v = np.array([msmedse(y) for y in cells], dtype=np.float64)
-    v_mat = np.diag(v)
 
-    c_a = np.kron(_contrast_mat(j_cnt), np.ones((1, k_cnt)))
-    c_b = np.kron(np.ones((1, j_cnt)), _contrast_mat(k_cnt))
-    c_ab = np.kron(_contrast_mat(j_cnt), _contrast_mat(k_cnt))
+    arrs = [np.asarray(y, dtype=np.float64) for y in cells]
+    # Shift & scale only under extreme magnitudes so normal inputs are bit-exact with WRS2::med2way
+    # while extreme-scale inputs (e.g. 1e±200) never overflow/underflow squared SEs.
+    all_vals = np.concatenate(arrs)
+    med_all = float(np.median(all_vals))
+    spread = float(np.max(np.abs(all_vals - med_all))) if all_vals.size else 0.0
+    if spread > 0.0 and (spread > 1e50 or spread < 1e-50):
+        arrs = [(a - med_all) / spread for a in arrs]
 
-    def _med_test(c_mat: np.ndarray, divide_by_df: bool) -> tuple[float, float]:
-        r_mat = c_mat @ v_mat @ c_mat.T
-        c_m = c_mat @ meds
-        q_raw = float(c_m.T @ np.linalg.solve(r_mat, c_m))
-        df1 = c_mat.shape[0]
-        p_val = float(stats.chi2.sf(q_raw, df1))
-        stat = q_raw / df1 if divide_by_df else q_raw
-        return stat, p_val
+    xbar = np.array([float(np.median(y)) for y in arrs], dtype=np.float64).reshape(j_cnt, k_cnt)
+    d = np.array([msmedse(y) for y in arrs], dtype=np.float64).reshape(j_cnt, k_cnt)
+    h = np.array([float(len(y)) for y in arrs], dtype=np.float64).reshape(j_cnt, k_cnt)
 
-    qa, pa = _med_test(c_a, divide_by_df=True)
-    qb, pb = _med_test(c_b, divide_by_df=True)
-    qab, pab = _med_test(c_ab, divide_by_df=False)
+    # Main effect A (rows): Welch-James adjustment with F(J - 1, 9999999)
+    r_sums = np.sum(xbar, axis=1)
+    d_row_sum = np.sum(d, axis=1)
+    d_row_max = np.max(d, axis=1, keepdims=True)
+    d_row_scaled = d / d_row_max
+    nuhat = (np.sum(d_row_scaled, axis=1) ** 2) / np.sum((d_row_scaled ** 2) / (h - 1.0), axis=1)
+    r_w = 1.0 / d_row_sum
+    r_w_sum = float(np.sum(r_w))
+    r_hat = float(np.sum(r_w * r_sums)) / r_w_sum
+    b_a = float(np.sum(((1.0 - r_w / r_w_sum) ** 2) / nuhat))
+    v_a = float(np.sum(r_w * (r_sums - r_hat) ** 2)) / (
+        (j_cnt - 1.0) * (1.0 + 2.0 * (j_cnt - 2.0) * b_a / (j_cnt * j_cnt - 1.0))
+    )
+    sig_a = float(stats.f.sf(v_a, j_cnt - 1.0, 9999999.0))
+
+    # Main effect B (columns): Welch-James adjustment with F(K - 1, 9999999)
+    w_sums = np.sum(xbar, axis=0)
+    d_col_sum = np.sum(d, axis=0)
+    d_col_max = np.max(d, axis=0, keepdims=True)
+    d_col_scaled = d / d_col_max
+    omegahat = (np.sum(d_col_scaled, axis=0) ** 2) / np.sum((d_col_scaled ** 2) / (h - 1.0), axis=0)
+    w_w = 1.0 / d_col_sum
+    w_w_sum = float(np.sum(w_w))
+    w_hat = float(np.sum(w_w * w_sums)) / w_w_sum
+    b_b = float(np.sum(((1.0 - w_w / w_w_sum) ** 2) / omegahat))
+    v_b = float(np.sum(w_w * (w_sums - w_hat) ** 2)) / (
+        (k_cnt - 1.0) * (1.0 + 2.0 * (k_cnt - 2.0) * b_b / (k_cnt * k_cnt - 1.0))
+    )
+    sig_b = float(stats.f.sf(v_b, k_cnt - 1.0, 9999999.0))
+
+    # Interaction A x B: Wilcox (2012) weighted additive projection with chi^2((J-1)(K-1))
+    d_inv = 1.0 / d
+    d_row_inv = np.sum(d_inv, axis=1)
+    d_col_inv = np.sum(d_inv, axis=0)
+    d_inv_tot = float(np.sum(d_inv))
+    col_wmean = np.sum(d_inv * xbar, axis=0) / d_col_inv
+    row_wmean = np.sum(d_inv * xbar, axis=1) / d_row_inv
+    grand_wmean = float(np.sum(d_inv * xbar)) / d_inv_tot
+    xtil = col_wmean[None, :] + row_wmean[:, None] - grand_wmean
+    v_ab = float(np.sum(d_inv * (xbar - xtil) ** 2))
+    df_inter = (j_cnt - 1) * (k_cnt - 1)
+    sig_ab = float(stats.chi2.sf(v_ab, df_inter))
+
     return {
-        "Qa": qa,
-        "A_p_value": pa,
-        "Qb": qb,
-        "B_p_value": pb,
-        "Qab": qab,
-        "AB_p_value": pab,
+        "Qa": v_a,
+        "A_p_value": sig_a,
+        "Qb": v_b,
+        "B_p_value": sig_b,
+        "Qab": v_ab,
+        "AB_p_value": sig_ab,
     }
 
 

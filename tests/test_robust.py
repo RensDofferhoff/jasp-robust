@@ -1292,3 +1292,74 @@ process.stdin.on("end", () => {{
     assert proc.returncode == 0, f"Vega-Lite/Vega compile failed:\nstdout={proc.stdout}\nstderr={proc.stderr}"
     stats_out = json.loads(proc.stdout.strip().splitlines()[-1])
     assert stats_out["errs"] == 0 and stats_out["warns"] == 0 and stats_out["checked"] >= 15
+
+
+def test_med2way_wrs2_exact_parity_goggles_and_3x2_d11(goggles_ds: jasp.Dataset, tmp_path: Path):
+    """Regression for `anova_2way_medians_d11`: `med2way` must match `WRS2::med2way` (Welch-James main effects + Wilcox interaction)."""
+    # 1. Beer goggles 2 x 3 design (`WRS2::med2way(attractiveness ~ gender * alcohol, data = goggles)`)
+    res_g = _run(
+        "AnovaRobust",
+        goggles_ds,
+        {
+            "dependent": "attractiveness",
+            "fixedFactors": ["gender", "alcohol"],
+            "robustMethod": "medians",
+        },
+    )
+    assert_valid_document(res_g.document)
+    rows_g = _find_node(res_g.document, "anovaRobustTable").rows
+    assert len(rows_g) == 3
+    _assert_close(rows_g[0]["test"], 0.558728134823, rtol=1e-10)
+    _assert_close(rows_g[0]["p"], 0.454773168293, rtol=1e-10)
+    _assert_close(rows_g[1]["test"], 9.198347539920, rtol=1e-10)
+    _assert_close(rows_g[1]["p"], 0.000101207360, rtol=1e-10)
+    _assert_close(rows_g[2]["test"], 9.663976981166, rtol=1e-10)
+    _assert_close(rows_g[2]["p"], 0.007970655923, rtol=1e-10)
+
+    # 2. Exact `anova_2way_medians_d11` 3 x 2 non-alphabetical D11 dataset (if present in repo 3way fixtures)
+    d11_arrow = REPO_ROOT / "Tests" / "3way" / "robust" / "datasets" / "robust_tricky_d11.arrow"
+    if d11_arrow.is_file():
+        df_d11 = pl.read_ipc(d11_arrow).with_columns(
+            pl.col("Treatment (α/β)").cast(pl.String).cast(pl.Enum(["Zebra", "Middle", "Alpha"])),
+            pl.col("Arm [0/1]").cast(pl.String).cast(pl.Enum(["Arm β", "Arm α"])),
+        )
+        ds_d11, t_map = make_encoded_dataset(df_d11, tmp_path / "rob_d11_med2way.arrow")
+        res_d11 = _run(
+            "AnovaRobust",
+            ds_d11,
+            {
+                "dependent": t_map["Response (ms) — μ"],
+                "fixedFactors": [t_map["Treatment (α/β)"], t_map["Arm [0/1]"]],
+                "robustMethod": "medians",
+            },
+        )
+        assert_valid_document(res_d11.document)
+        assert_no_leaked_tokens(res_d11.document, check_ids=True)
+        rows_d11 = _find_node(res_d11.document, "anovaRobustTable").rows
+        # Direct `WRS2::med2way` oracle values (must NOT be old Qa=3.288/Qab=1.017/p=0.601!)
+        _assert_close(rows_d11[0]["test"], 3.218770286033, rtol=1e-10)
+        _assert_close(rows_d11[0]["p"], 0.040004263222, rtol=1e-10)
+        _assert_close(rows_d11[1]["test"], 2.511559509839, rtol=1e-10)
+        _assert_close(rows_d11[1]["p"], 0.113014074935, rtol=1e-10)
+        _assert_close(rows_d11[2]["test"], 1.708561345617, rtol=1e-10)
+        _assert_close(rows_d11[2]["p"], 0.425589218900, rtol=1e-10)
+
+        # Verify invariance to factor level ordering (alphabetical vs non-alphabetical)
+        df_alpha = df_d11.with_columns(
+            pl.col("Treatment (α/β)").cast(pl.String).cast(pl.Enum(["Alpha", "Middle", "Zebra"])),
+            pl.col("Arm [0/1]").cast(pl.String).cast(pl.Enum(["Arm α", "Arm β"])),
+        )
+        ds_alpha = make_dataset(df_alpha, tmp_path / "rob_alpha_med2way.arrow")
+        res_alpha = _run(
+            "AnovaRobust",
+            ds_alpha,
+            {
+                "dependent": "Response (ms) — μ",
+                "fixedFactors": ["Treatment (α/β)", "Arm [0/1]"],
+                "robustMethod": "medians",
+            },
+        )
+        rows_alpha = _find_node(res_alpha.document, "anovaRobustTable").rows
+        for r_c, r_a in zip(rows_d11, rows_alpha):
+            _assert_close(r_c["test"], r_a["test"], rtol=1e-12)
+            _assert_close(r_c["p"], r_a["p"], rtol=1e-12)

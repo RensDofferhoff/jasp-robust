@@ -11,7 +11,7 @@ import polars as pl
 import jasp
 import jasp.testing as jt
 import jasp_robust as jr
-from jasp_robust._wrs2 import lincon, rmanova
+from jasp_robust._wrs2 import lincon, med2way, rmanova
 
 
 def test_ancova_robust_extreme_scales_no_overflow_or_zero_div(tmp_path: Path) -> None:
@@ -73,3 +73,15 @@ def test_lincon_and_rmanova_scale_invariance() -> None:
         cur_rm = rmanova(mat * mult)
         assert math.isclose(cur_rm["df1"], ref_rm["df1"], rel_tol=1e-12)
         assert math.isclose(cur_rm["test"], ref_rm["test"], rel_tol=1e-12)
+
+
+def test_med2way_scale_invariance() -> None:
+    """`med2way` must remain invariant under 1e99 and 1e-100 scaling without overflow/underflow."""
+    rng = np.random.default_rng(102)
+    cells = [rng.normal(loc=10.0 + i * 2.0, scale=1.0 + 0.5 * (i % 3), size=12) for i in range(6)]
+    ref = med2way(cells, 3, 2)
+    for mult in (5e99, 5e-100):
+        cur = med2way([c * mult for c in cells], 3, 2)
+        for k in ("Qa", "A_p_value", "Qb", "B_p_value", "Qab", "AB_p_value"):
+            assert math.isfinite(cur[k])
+            assert math.isclose(cur[k], ref[k], rel_tol=1e-11, abs_tol=1e-12)

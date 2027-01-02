@@ -1363,3 +1363,106 @@ def test_med2way_wrs2_exact_parity_goggles_and_3x2_d11(goggles_ds: jasp.Dataset,
         for r_c, r_a in zip(rows_d11, rows_alpha):
             _assert_close(r_c["test"], r_a["test"], rtol=1e-12)
             _assert_close(r_c["p"], r_a["p"], rtol=1e-12)
+
+
+def test_p1_visual_parity_raincloud_residuals_and_qq(tmp_path: Path):
+    """Regression suite for Robust P1 plot fixes (raincloud tails/ticks, LOESS residuals, bounded Q-Q diagonal)."""
+    rng = np.random.default_rng(2027)
+    n = 60
+    x = np.linspace(-2.0, 2.0, n)
+    # Quadratic residual pattern + extreme outlier (+9.5) to test LOESS curvature and Q-Q diagonal bounds
+    y = 2.0 + 1.5 * x + 0.6 * (x ** 2) + rng.normal(0.0, 0.5, n)
+    y[0] += 9.5
+    grp = pl.Series("grp", ["Zebra"] * 30 + ["Alpha"] * 30, dtype=pl.Enum(["Zebra", "Alpha"]))
+    arm = pl.Series("arm", (["B"] * 15 + ["A"] * 15) * 2, dtype=pl.Enum(["B", "A"]))
+    # Values near 0 (positive-shifted) to verify density tails stay inside axis domain
+    val = np.concatenate([rng.normal(2.5, 1.5, 30), rng.normal(6.0, 1.8, 30)])
+    df = pl.DataFrame({
+        "val": val.tolist(),
+        "cov": np.concatenate([rng.normal(25.0, 4.0, 30), rng.normal(25.0, 4.0, 30)]).tolist(),
+        "x": x.tolist(),
+        "y": y.tolist(),
+        "grp": grp,
+        "arm": arm,
+    })
+    ds = make_dataset(df, tmp_path / "robust_p1_plots.arrow")
+
+    # 1. Vertical ANCOVA raincloud: y-scale covers full KDE tails with clean pretty ticks
+    r_anc = _run(
+        "AncovaRobust",
+        ds,
+        {
+            "dependent": "val",
+            "fixedFactors": "grp",
+            "covariates": "cov",
+            "rainCloudHorizontalAxis": "grp",
+            "rainCloudHorizontalDisplay": False,
+        },
+    )
+    assert_valid_document(r_anc.document)
+    anc_spec = _find_node(r_anc.document, "raincloud_plot").spec
+    anc_layers = anc_spec["layer"]
+    area_ly = next(ly for ly in anc_layers if (ly["mark"]["type"] if isinstance(ly["mark"], dict) else ly["mark"]) == "area")
+    y_dom = area_ly["encoding"]["y"]["scale"]["domain"]
+    y_ticks = area_ly["encoding"]["y"]["axis"]["values"]
+    area_rows = anc_spec["datasets"][area_ly["data"]["name"]]
+    assert y_dom[0] <= min(r["value"] for r in area_rows) + 1e-9
+    assert y_dom[1] >= max(r["value"] for r in area_rows) - 1e-9
+    assert 4 <= len(y_ticks) <= 10 and y_ticks[0] == y_dom[0] and y_ticks[-1] == y_dom[1]
+
+    # 2. Horizontal 2-way ANOVA raincloud: x-scale covers full KDE tails with clean pretty ticks
+    r_ano = _run(
+        "AnovaRobust",
+        ds,
+        {
+            "dependent": "val",
+            "fixedFactors": ["grp", "arm"],
+            "robustMethod": "medians",
+            "rainCloudHorizontalAxis": "grp",
+            "rainCloudSeparatePlots": "arm",
+            "rainCloudHorizontalDisplay": True,
+        },
+    )
+    assert_valid_document(r_ano.document)
+    rc_specs = [sp for pid, sp in _collect_vl_specs(r_ano.document) if pid.startswith("raincloud")]
+    assert rc_specs
+    rc_spec = rc_specs[0]
+    rc_area = next(ly for ly in rc_spec["layer"] if (ly["mark"]["type"] if isinstance(ly["mark"], dict) else ly["mark"]) == "area")
+    x_dom = rc_area["encoding"]["x"]["scale"]["domain"]
+    x_ticks = rc_area["encoding"]["x"]["axis"]["values"]
+    rc_area_rows = rc_spec["datasets"][rc_area["data"]["name"]]
+    assert x_dom[0] <= min(r["value"] for r in rc_area_rows) + 1e-9
+    assert x_dom[1] >= max(r["value"] for r in rc_area_rows) - 1e-9
+    assert 4 <= len(x_ticks) <= 10
+
+    # 3. Regression Residuals vs Fitted (LOESS + padding) & Q-Q plot (bounded diagonal)
+    r_reg = _run(
+        "RegressionLinearRobust",
+        ds,
+        {
+            "dependent": "y",
+            "covariates": ["x"],
+            "estimationMethod": "huber",
+            "residualVsFittedPlot": True,
+            "residualQqPlot": True,
+        },
+    )
+    assert_valid_document(r_reg.document)
+
+    rvf_spec = _find_node(r_reg.document, "residualVsFittedPlot").spec
+    pt_ly = next(ly for ly in rvf_spec["layer"] if (ly["mark"]["type"] if isinstance(ly["mark"], dict) else ly["mark"]) == "circle")
+    assert pt_ly["encoding"]["x"]["scale"]["padding"] >= 8
+    assert pt_ly["encoding"]["y"]["scale"]["padding"] >= 6
+    smooth_ly = next(ly for ly in rvf_spec["layer"] if (ly["mark"]["type"] if isinstance(ly["mark"], dict) else ly["mark"]) == "line")
+    smooth_rows = rvf_spec["datasets"][smooth_ly["data"]["name"]]
+    smooth_ys = [r["residual"] for r in smooth_rows]
+    # Quadratic residuals -> LOESS curve must show clear non-zero vertical curvature
+    assert max(smooth_ys) - min(smooth_ys) > 0.3
+
+    qq_spec = _find_node(r_reg.document, "residualQqPlot").spec
+    qq_line = next(ly for ly in qq_spec["layer"] if (ly["mark"]["type"] if isinstance(ly["mark"], dict) else ly["mark"]) == "line")
+    qq_line_rows = qq_spec["datasets"][qq_line["data"]["name"]]
+    diag_xs = [r["x"] for r in qq_line_rows]
+    # Diagonal endpoints must match theoretical normal quantiles (~[-2.3, 2.3]), NOT stretched to +9.5 outlier!
+    assert min(diag_xs) > -4.0 and max(diag_xs) < 4.0
+    assert qq_line["mark"].get("clip") is True

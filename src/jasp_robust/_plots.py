@@ -2,15 +2,43 @@
 
 from __future__ import annotations
 
+import json
 import math
 from typing import Any, Sequence
 
 import altair as alt
 import numpy as np
 import polars as pl
+from scipy import stats as sp_stats
 
 import jasp_graphs as jg
 import jasp_stats as js
+from jasp_stats.timeseries import fit_smoother_1d
+
+
+def _nice_breaks(lo: float, hi: float, target_n: int = 6) -> list[float]:
+    """Compute clean R-`pretty`-style axis breaks covering `[lo, hi]` with ~5-8 ticks."""
+    if not (math.isfinite(lo) and math.isfinite(hi)):
+        return [0.0, 1.0]
+    if hi <= lo:
+        pad = abs(lo) * 0.1 if lo != 0.0 else 1.0
+        lo, hi = lo - pad, hi + pad
+    raw_step = (hi - lo) / max(1, target_n)
+    mag = 10.0 ** math.floor(math.log10(raw_step))
+    norm = raw_step / mag
+    if norm <= 1.0:
+        step = 1.0 * mag
+    elif norm <= 2.0:
+        step = 2.0 * mag
+    elif norm <= 5.0:
+        step = 5.0 * mag
+    else:
+        step = 10.0 * mag
+    b_lo = math.floor(lo / step + 1e-12) * step
+    b_hi = math.ceil(hi / step - 1e-12) * step
+    n_steps = max(1, int(round((b_hi - b_lo) / step)))
+    out = [round(b_lo + i * step, 10) for i in range(n_steps + 1)]
+    return [0.0 if abs(v) < 1e-12 else v for v in out]
 
 
 def compute_interval_stats(
@@ -182,19 +210,245 @@ def build_raincloud_plot(
     value_label: str,
     horizontal: bool = False,
 ) -> alt.LayerChart:
-    """Build JASP Raincloud Plot preserving exact factor level order and `_row_id` selection."""
-    return jg.raincloud(
-        groups=[str(g) for g in groups],
-        values=np.asarray(values, dtype=np.float64),
-        row_ids=list(row_ids) if row_ids is not None else None,
-        group_order=list(group_order),
-        group_label=jg.decode_label(group_label),
-        value_label=jg.decode_label(value_label),
-        horizontal=bool(horizontal),
-        selectable=True,
-        width=480,
-        height=320,
-    )
+    """Build JASP Raincloud Plot with smooth untrimmed KDE tails, full-span pretty axis, and `_row_id` selection."""
+    g_label = jg.decode_label(group_label)
+    v_label = jg.decode_label(value_label)
+
+    val_arr = np.asarray(values, dtype=np.float64)
+    grp_list = [str(g) for g in groups]
+    rid_list = [int(r) for r in row_ids] if row_ids is not None else list(range(len(val_arr)))
+
+    mask = np.isfinite(val_arr)
+    val_arr = val_arr[mask]
+    grp_list = [g for g, ok in zip(grp_list, mask.tolist()) if ok]
+    rid_list = [r for r, ok in zip(rid_list, mask.tolist()) if ok]
+    if len(val_arr) == 0:
+        raise ValueError("build_raincloud_plot requires at least one finite observation")
+
+    obs_set = set(grp_list)
+    unique_groups: list[str] = []
+    for g in group_order:
+        gs = str(g)
+        if gs in obs_set and gs not in unique_groups:
+            unique_groups.append(gs)
+    for g in grp_list:
+        if g not in unique_groups:
+            unique_groups.append(g)
+
+    rng = np.random.default_rng(42)
+    kde_rows: list[dict[str, Any]] = []
+    box_rows: list[dict[str, Any]] = []
+    pt_rows: list[dict[str, Any]] = []
+    all_vals: list[float] = [float(v) for v in val_arr.tolist()]
+
+    for g_idx, g_name in enumerate(unique_groups):
+        g_pairs = [(v, r) for g, v, r in zip(grp_list, val_arr.tolist(), rid_list) if g == g_name]
+        if not g_pairs:
+            continue
+        g_vals = np.array([v for v, _ in g_pairs], dtype=np.float64)
+        g_rids = [r for _, r in g_pairs]
+
+        # 1. Half-violin KDE over full 3*bw support so tails taper smoothly to 0 without cliffs
+        if len(g_vals) >= 2 and float(np.ptp(g_vals)) > 0.0:
+            x_grid, dens, _ = jg.fft_gaussian_kde(g_vals, n_grid=128)
+            peak = float(np.max(dens)) if float(np.max(dens)) > 0.0 else 1.0
+            scaled = (dens / peak) * 0.34
+            all_vals.extend([float(x_grid[0]), float(x_grid[-1])])
+            for xv, dv in zip(x_grid.tolist(), scaled.tolist()):
+                kde_rows.append(
+                    {
+                        "group": g_name,
+                        "value": float(xv),
+                        "pos_base": float(g_idx) + 0.06,
+                        "pos_top": float(g_idx) + 0.06 + float(dv),
+                    }
+                )
+
+        # 2. Compact boxplot centered at g_idx
+        box_half_w = 0.045
+        q1, med, q3 = [float(x) for x in np.percentile(g_vals, [25, 50, 75])]
+        iqr = q3 - q1
+        inliers_lo = g_vals[g_vals >= q1 - 1.5 * iqr]
+        inliers_hi = g_vals[g_vals <= q3 + 1.5 * iqr]
+        w_lo = min(q1, float(inliers_lo.min())) if len(inliers_lo) else q1
+        w_hi = max(q3, float(inliers_hi.max())) if len(inliers_hi) else q3
+        box_rows.append(
+            {
+                "group": g_name,
+                "pos": float(g_idx),
+                "pos_lo": float(g_idx) - box_half_w,
+                "pos_hi": float(g_idx) + box_half_w,
+                "w_lo": w_lo,
+                "q1": q1,
+                "median": med,
+                "q3": q3,
+                "w_hi": w_hi,
+            }
+        )
+
+        # 3. Deterministic jittered observations
+        jitters = rng.uniform(-0.34, -0.10, size=len(g_vals))
+        for xv, jv, rid in zip(g_vals.tolist(), jitters.tolist(), g_rids):
+            pt_rows.append(
+                {
+                    "_row_id": int(rid),
+                    "group": g_name,
+                    "value": float(xv),
+                    "pos": float(g_idx) + float(jv),
+                }
+            )
+
+    val_breaks = _nice_breaks(min(all_vals), max(all_vals), target_n=6)
+    val_scale = alt.Scale(domain=[val_breaks[0], val_breaks[-1]], nice=False)
+    val_axis = alt.Axis(values=val_breaks)
+
+    tick_values = list(range(len(unique_groups)))
+    label_expr = " || ".join(f"(datum.value == {i} ? {json.dumps(g)} : '')" for i, g in enumerate(unique_groups))
+    grp_axis = alt.Axis(values=tick_values, labelExpr=label_expr, grid=False, title=g_label)
+    grp_scale = alt.Scale(domain=[-0.5, len(unique_groups) - 0.5])
+
+    grp_color = alt.Color("group:N", legend=None, sort=unique_groups, title=g_label)
+    grp_color_no_t = alt.Color("group:N", legend=None, sort=unique_groups)
+
+    layers: list[alt.Chart] = []
+    sel = alt.selection_point(name="jasp_select", fields=["_row_id"], toggle=True)
+
+    if horizontal:
+        v_x = alt.X("value:Q", title=v_label, scale=val_scale, axis=val_axis)
+        g_y = alt.Y("pos:Q", title=g_label, scale=grp_scale, axis=grp_axis)
+        if kde_rows:
+            layers.append(
+                alt.Chart(pl.DataFrame(kde_rows))
+                .mark_area(opacity=0.45, interpolate="monotone", clip=True)
+                .encode(
+                    x=v_x,
+                    y=alt.Y("pos_base:Q", title=g_label, scale=grp_scale, axis=grp_axis),
+                    y2="pos_top:Q",
+                    color=grp_color,
+                    detail="group:N",
+                )
+            )
+        bdf = pl.DataFrame(box_rows)
+        layers.extend(
+            [
+                alt.Chart(bdf)
+                .mark_rule(strokeWidth=1.4, clip=True)
+                .encode(
+                    x=alt.X("w_lo:Q", title=v_label, scale=val_scale, axis=val_axis),
+                    x2="w_hi:Q",
+                    y=g_y,
+                    color=grp_color_no_t,
+                ),
+                alt.Chart(bdf)
+                .mark_rect(opacity=0.75, clip=True)
+                .encode(
+                    x=alt.X("q1:Q", title=v_label, scale=val_scale, axis=val_axis),
+                    x2="q3:Q",
+                    y=alt.Y("pos_lo:Q", title=g_label, scale=grp_scale, axis=grp_axis),
+                    y2="pos_hi:Q",
+                    color=grp_color_no_t,
+                    tooltip=[
+                        alt.Tooltip("group:N", title=g_label),
+                        alt.Tooltip("q1:Q", format=".3f", title="Q1"),
+                        alt.Tooltip("median:Q", format=".3f", title="Median"),
+                        alt.Tooltip("q3:Q", format=".3f", title="Q3"),
+                    ],
+                ),
+                alt.Chart(bdf)
+                .mark_rule(strokeWidth=2.2, clip=True)
+                .encode(
+                    x=alt.X("median:Q", title=v_label, scale=val_scale, axis=val_axis),
+                    y=alt.Y("pos_lo:Q", title=g_label, scale=grp_scale, axis=grp_axis),
+                    y2="pos_hi:Q",
+                ),
+            ]
+        )
+        layers.append(
+            alt.Chart(pl.DataFrame(pt_rows))
+            .mark_circle(clip=True)
+            .encode(
+                x=v_x,
+                y=g_y,
+                color=grp_color_no_t,
+                opacity=alt.when(sel).then(alt.value(0.9)).otherwise(alt.value(0.25)),
+                size=alt.when(sel).then(alt.value(52)).otherwise(alt.value(28)),
+                tooltip=[
+                    alt.Tooltip("_row_id:Q", title="Row"),
+                    alt.Tooltip("group:N", title=g_label),
+                    alt.Tooltip("value:Q", format=".3f", title=v_label),
+                ],
+            )
+            .add_params(sel)
+        )
+    else:
+        g_x = alt.X("pos:Q", title=g_label, scale=grp_scale, axis=grp_axis)
+        v_y = alt.Y("value:Q", title=v_label, scale=val_scale, axis=val_axis)
+        if kde_rows:
+            layers.append(
+                alt.Chart(pl.DataFrame(kde_rows))
+                .mark_area(orient="horizontal", opacity=0.45, interpolate="monotone", clip=True)
+                .encode(
+                    x=alt.X("pos_base:Q", title=g_label, scale=grp_scale, axis=grp_axis),
+                    x2="pos_top:Q",
+                    y=v_y,
+                    color=grp_color,
+                    detail="group:N",
+                )
+            )
+        bdf = pl.DataFrame(box_rows)
+        layers.extend(
+            [
+                alt.Chart(bdf)
+                .mark_rule(strokeWidth=1.4, clip=True)
+                .encode(
+                    x=g_x,
+                    y=alt.Y("w_lo:Q", title=v_label, scale=val_scale, axis=val_axis),
+                    y2="w_hi:Q",
+                    color=grp_color_no_t,
+                ),
+                alt.Chart(bdf)
+                .mark_rect(opacity=0.75, clip=True)
+                .encode(
+                    x=alt.X("pos_lo:Q", title=g_label, scale=grp_scale, axis=grp_axis),
+                    x2="pos_hi:Q",
+                    y=alt.Y("q1:Q", title=v_label, scale=val_scale, axis=val_axis),
+                    y2="q3:Q",
+                    color=grp_color_no_t,
+                    tooltip=[
+                        alt.Tooltip("group:N", title=g_label),
+                        alt.Tooltip("q1:Q", format=".3f", title="Q1"),
+                        alt.Tooltip("median:Q", format=".3f", title="Median"),
+                        alt.Tooltip("q3:Q", format=".3f", title="Q3"),
+                    ],
+                ),
+                alt.Chart(bdf)
+                .mark_rule(strokeWidth=2.2, clip=True)
+                .encode(
+                    x=alt.X("pos_lo:Q", title=g_label, scale=grp_scale, axis=grp_axis),
+                    x2="pos_hi:Q",
+                    y=alt.Y("median:Q", title=v_label, scale=val_scale, axis=val_axis),
+                ),
+            ]
+        )
+        layers.append(
+            alt.Chart(pl.DataFrame(pt_rows))
+            .mark_circle(clip=True)
+            .encode(
+                x=g_x,
+                y=v_y,
+                color=grp_color_no_t,
+                opacity=alt.when(sel).then(alt.value(0.9)).otherwise(alt.value(0.25)),
+                size=alt.when(sel).then(alt.value(52)).otherwise(alt.value(28)),
+                tooltip=[
+                    alt.Tooltip("_row_id:Q", title="Row"),
+                    alt.Tooltip("group:N", title=g_label),
+                    alt.Tooltip("value:Q", format=".3f", title=v_label),
+                ],
+            )
+            .add_params(sel)
+        )
+
+    return alt.layer(*layers).properties(width=480, height=320)
 
 
 def build_ancova_scatter_plot(
@@ -264,20 +518,64 @@ def build_residuals_vs_fitted_plot(
     residuals: Sequence[float],
     *,
     row_ids: Sequence[int] | None,
+    x_label: str = "Fitted values",
+    y_label: str = "Residuals",
+    zero_line: bool = True,
 ) -> alt.LayerChart | alt.Chart:
-    """Build robust regression Residuals vs. Fitted plot with smooth & zero reference line."""
-    return jg.residuals_plot(
-        fitted=np.asarray(fitted, dtype=np.float64),
-        residuals=np.asarray(residuals, dtype=np.float64),
-        row_ids=list(row_ids) if row_ids is not None else None,
-        x_label="Fitted values",
-        y_label="Residuals",
-        add_smooth=True,
-        zero_line=True,
-        selectable=True,
-        width=480,
-        height=320,
+    """Build robust regression Residuals vs. Fitted plot with LOESS smooth, padded axes, and `_row_id` selection."""
+    x_arr = np.asarray(fitted, dtype=np.float64)
+    y_arr = np.asarray(residuals, dtype=np.float64)
+    rids = [int(r) for r in row_ids] if row_ids is not None else list(range(len(x_arr)))
+    mask = np.isfinite(x_arr) & np.isfinite(y_arr)
+    xc = x_arr[mask]
+    yc = y_arr[mask]
+    rids_c = [r for r, ok in zip(rids, mask.tolist()) if ok]
+
+    pt_df = pl.DataFrame({"_row_id": rids_c, "fitted": xc.tolist(), "residual": yc.tolist()})
+    x_enc = alt.X("fitted:Q", title=x_label, scale=alt.Scale(zero=False, padding=12))
+    y_enc = alt.Y("residual:Q", title=y_label, scale=alt.Scale(zero=False, padding=8))
+
+    sel = alt.selection_point(name="jasp_select", fields=["_row_id"], toggle=True)
+    pts = (
+        alt.Chart(pt_df)
+        .mark_circle(clip=True)
+        .encode(
+            x=x_enc,
+            y=y_enc,
+            opacity=alt.when(sel).then(alt.value(0.9)).otherwise(alt.value(0.25)),
+            size=alt.when(sel).then(alt.value(65)).otherwise(alt.value(36)),
+            tooltip=[
+                alt.Tooltip("_row_id:Q", title="Row"),
+                alt.Tooltip("fitted:Q", format=".3f", title=x_label),
+                alt.Tooltip("residual:Q", format=".3f", title=y_label),
+            ],
+        )
+        .add_params(sel)
     )
+
+    layers: list[alt.Chart] = []
+    if zero_line:
+        layers.append(
+            alt.Chart(pl.DataFrame({"y": [0.0]}))
+            .mark_rule(strokeDash=[5, 4], opacity=0.65, strokeWidth=1.2, clip=True)
+            .encode(y=alt.Y("y:Q", title=y_label, scale=alt.Scale(zero=False, padding=8)))
+        )
+    layers.append(pts)
+
+    if len(xc) >= 4 and float(np.ptp(xc)) > 0.0:
+        sm = fit_smoother_1d(xc, yc, method="loess", span=0.75, n_grid=80)
+        if sm is not None:
+            sx, sy, _, _ = sm
+            fin_sm = np.isfinite(sx) & np.isfinite(sy)
+            if int(np.sum(fin_sm)) >= 2:
+                sm_df = pl.DataFrame({"fitted": sx[fin_sm].tolist(), "residual": sy[fin_sm].tolist()})
+                layers.append(
+                    alt.Chart(sm_df)
+                    .mark_line(strokeWidth=2.0, clip=True)
+                    .encode(x=x_enc, y=y_enc)
+                )
+
+    return alt.layer(*layers).properties(width=480, height=320)
 
 
 def build_residual_qq_plot(
@@ -285,17 +583,64 @@ def build_residual_qq_plot(
     *,
     row_ids: Sequence[int] | None,
 ) -> alt.LayerChart:
-    """Build normal Q-Q plot of standardized robust residuals (`residuals / scale`)."""
-    return jg.qq_plot(
-        residuals=np.asarray(std_residuals, dtype=np.float64),
-        row_ids=list(row_ids) if row_ids is not None else None,
-        x_label="Theoretical Quantiles",
-        y_label="Standardized Residuals",
-        standardize=False,
-        selectable=True,
-        width=420,
-        height=360,
+    """Build normal Q-Q plot of standardized robust residuals with diagonal constrained to theoretical quantiles."""
+    r_arr = np.asarray(std_residuals, dtype=np.float64)
+    rids = [int(r) for r in row_ids] if row_ids is not None else list(range(len(r_arr)))
+    mask = np.isfinite(r_arr)
+    rc = r_arr[mask]
+    rids_c = [r for r, ok in zip(rids, mask.tolist()) if ok]
+    n = len(rc)
+    if n == 0:
+        raise ValueError("build_residual_qq_plot requires at least one finite residual")
+
+    order = np.argsort(rc, kind="mergesort")
+    sample_q = rc[order]
+    rids_ord = [rids_c[i] for i in order.tolist()]
+    a_off = 0.375 if n <= 10 else 0.5
+    probs = (np.arange(1, n + 1, dtype=np.float64) - a_off) / (n + 1.0 - 2.0 * a_off)
+    theo_q = sp_stats.norm.ppf(probs)
+
+    th_lo = float(theo_q[0])
+    th_hi = float(theo_q[-1])
+    diag_df = pl.DataFrame({"x": [th_lo, th_hi], "y": [th_lo, th_hi]})
+    pt_df = pl.DataFrame(
+        {
+            "_row_id": rids_ord,
+            "theoretical": theo_q.tolist(),
+            "sample": sample_q.tolist(),
+        }
     )
+
+    x_scale = alt.Scale(zero=False, padding=10)
+    y_scale = alt.Scale(zero=False, padding=10)
+    sel = alt.selection_point(name="jasp_select", fields=["_row_id"], toggle=True)
+
+    diag = (
+        alt.Chart(diag_df)
+        .mark_line(strokeDash=[5, 4], opacity=0.75, strokeWidth=1.5, clip=True)
+        .encode(
+            x=alt.X("x:Q", title="Theoretical Quantiles", scale=x_scale),
+            y=alt.Y("y:Q", title="Standardized Residuals", scale=y_scale),
+        )
+    )
+    pts = (
+        alt.Chart(pt_df)
+        .mark_circle(clip=True)
+        .encode(
+            x=alt.X("theoretical:Q", title="Theoretical Quantiles", scale=x_scale),
+            y=alt.Y("sample:Q", title="Standardized Residuals", scale=y_scale),
+            opacity=alt.when(sel).then(alt.value(0.92)).otherwise(alt.value(0.25)),
+            size=alt.when(sel).then(alt.value(65)).otherwise(alt.value(36)),
+            tooltip=[
+                alt.Tooltip("_row_id:Q", title="Row"),
+                alt.Tooltip("theoretical:Q", format=".3f", title="Theoretical Quantiles"),
+                alt.Tooltip("sample:Q", format=".3f", title="Standardized Residuals"),
+            ],
+        )
+        .add_params(sel)
+    )
+
+    return alt.layer(diag, pts).properties(width=420, height=360)
 
 
 def build_weights_plot(

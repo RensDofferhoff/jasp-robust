@@ -64,6 +64,14 @@ def compute_interval_stats(
     return mean, (float("nan") if lo is None else lo), (float("nan") if hi is None else hi)
 
 
+def _cat_label_angle(labels: Sequence[str]) -> tuple[int, str | None]:
+    """Keep short category labels horizontal (0 deg); tilt only when long or crowded."""
+    max_len = max((len(str(s)) for s in labels), default=0)
+    if max_len <= 12 and len(labels) <= 6:
+        return 0, None
+    return -35, "right"
+
+
 def build_descriptives_interval_plot(
     x_vals: Sequence[str],
     y_vals: np.ndarray,
@@ -80,10 +88,15 @@ def build_descriptives_interval_plot(
     norm_y_vals: np.ndarray | None = None,
     morey_factor: float = 1.0,
 ) -> alt.LayerChart | alt.Chart:
-    """Build single-series or multi-series Descriptives Plot with exact factor ordering."""
+    """Build single-series or multi-series Descriptives Plot with dodging & crisp horizontal labels."""
+    x_lbl = jg.decode_label(x_label)
+    y_lbl = jg.decode_label(y_label)
+    s_lbl = jg.decode_label(series_label)
     interval_label = (
         f"{round(ci_level * 100)}% CI" if error_bar_type == "ci" else "SE"
     ) if show_error_bars else ""
+    y_title = f"{y_lbl} ({interval_label})" if (show_error_bars and interval_label) else y_lbl
+
     x_arr = np.asarray([str(v) for v in x_vals], dtype=object)
     y_arr = np.asarray(y_vals, dtype=np.float64)
     err_arr = np.asarray(norm_y_vals, dtype=np.float64) if norm_y_vals is not None else y_arr
@@ -107,58 +120,87 @@ def build_descriptives_interval_plot(
                     ci_level=ci_level,
                     morey_factor=morey_factor,
                 )
-                # Center normalized error bar width on raw cell mean
                 half = 0.5 * (hi - lo)
                 lo, hi = mean - half, mean + half
             else:
                 lo, hi = mean, mean
-            groups.append(lv)
+            groups.append(str(lv))
             means.append(mean)
             lows.append(lo)
             highs.append(hi)
 
-        if not show_error_bars:
-            df = pl.DataFrame({"group": groups, "estimate": means})
-            x_enc = alt.X("group:N", sort=list(x_order), title=jg.decode_label(x_label))
-            y_enc = alt.Y("estimate:Q", title=jg.decode_label(y_label), scale=alt.Scale(zero=False))
-            line = alt.Chart(df).mark_line(clip=True).encode(x=x_enc, y=y_enc)
-            pts = (
+        angle, align = _cat_label_angle(groups)
+        ax_kw: dict[str, Any] = {"labelAngle": angle}
+        if align is not None:
+            ax_kw["labelAlign"] = align
+        x_enc = alt.X("group:N", sort=groups, title=x_lbl, axis=alt.Axis(**ax_kw))
+        y_scale = alt.Scale(zero=False)
+        df = pl.DataFrame({"group": groups, "estimate": means, "ci_lo": lows, "ci_hi": highs})
+
+        layers: list[alt.Chart] = []
+        if show_error_bars:
+            layers.append(
                 alt.Chart(df)
-                .mark_point(filled=True, size=64, clip=True)
+                .mark_rule(strokeWidth=1.5, clip=True)
                 .encode(
                     x=x_enc,
-                    y=y_enc,
-                    tooltip=[
-                        alt.Tooltip("group:N", title=jg.decode_label(x_label)),
-                        alt.Tooltip("estimate:Q", format=".3f", title=jg.decode_label(y_label)),
-                    ],
+                    y=alt.Y("ci_lo:Q", title=y_title, scale=y_scale),
+                    y2="ci_hi:Q",
                 )
             )
-            return alt.layer(line, pts).properties(width=440, height=300)
-
-        return jg.descriptives_interval(
-            groups=groups,
-            estimates=means,
-            ci_lower=lows,
-            ci_upper=highs,
-            group_order=list(x_order),
-            group_label=jg.decode_label(x_label),
-            value_label=jg.decode_label(y_label),
-            interval_label=interval_label,
-            connect_groups=True,
-            width=440,
-            height=300,
+            cap_rows = [
+                {"group": g, "cap_y": v}
+                for g, lo_v, hi_v in zip(groups, lows, highs)
+                for v in (lo_v, hi_v)
+                if math.isfinite(v)
+            ]
+            if cap_rows:
+                layers.append(
+                    alt.Chart(pl.DataFrame(cap_rows))
+                    .mark_tick(orient="horizontal", size=12, thickness=1.5, clip=True)
+                    .encode(x=x_enc, y=alt.Y("cap_y:Q", title=y_title, scale=y_scale))
+                )
+        if len(groups) >= 2:
+            layers.append(
+                alt.Chart(df)
+                .mark_line(strokeWidth=1.8, clip=True)
+                .encode(x=x_enc, y=alt.Y("estimate:Q", title=y_title, scale=y_scale))
+            )
+        tt: list[alt.Tooltip] = [
+            alt.Tooltip("group:N", title=x_lbl),
+            alt.Tooltip("estimate:Q", format=".3f", title="Estimate"),
+        ]
+        if show_error_bars:
+            tt.extend(
+                [
+                    alt.Tooltip("ci_lo:Q", format=".3f", title="Lower"),
+                    alt.Tooltip("ci_hi:Q", format=".3f", title="Upper"),
+                ]
+            )
+        layers.append(
+            alt.Chart(df)
+            .mark_point(filled=True, size=80, clip=True)
+            .encode(x=x_enc, y=alt.Y("estimate:Q", title=y_title, scale=y_scale), tooltip=tt)
         )
+        return alt.layer(*layers).properties(width=440, height=300)
 
     s_arr = np.asarray([str(v) for v in series_vals], dtype=object)
-    s_ord = list(series_order) if series_order is not None else sorted(set(s_arr.tolist()))
-    xs_out: list[str] = []
-    ss_out: list[str] = []
-    means_out: list[float] = []
-    lows_out: list[float] = []
-    highs_out: list[float] = []
-    for slv in s_ord:
-        for xlv in x_order:
+    s_ord = [str(v) for v in (series_order if series_order is not None else sorted(set(s_arr.tolist())))]
+    obs_x_set = set(x_arr.tolist())
+    x_ord = [str(lv) for lv in x_order if str(lv) in obs_x_set]
+    if not x_ord:
+        x_ord = [str(lv) for lv in x_order]
+
+    obs_s_set = set(s_arr.tolist())
+    s_ord = [lv for lv in s_ord if lv in obs_s_set] or s_ord
+    n_s = len(s_ord)
+    dodge_step = min(0.14, 0.34 / max(n_s - 1, 1)) if n_s > 1 else 0.0
+
+    rows_out: list[dict[str, Any]] = []
+    cap_rows_out: list[dict[str, Any]] = []
+    for s_idx, slv in enumerate(s_ord):
+        offset = (s_idx - 0.5 * (n_s - 1)) * dodge_step
+        for x_idx, xlv in enumerate(x_ord):
             mask = (x_arr == xlv) & (s_arr == slv)
             sub_y = y_arr[mask]
             sub_y = sub_y[np.isfinite(sub_y)]
@@ -176,27 +218,108 @@ def build_descriptives_interval_plot(
                 lo, hi = mean - half, mean + half
             else:
                 lo, hi = mean, mean
-            xs_out.append(xlv)
-            ss_out.append(slv)
-            means_out.append(mean)
-            lows_out.append(lo)
-            highs_out.append(hi)
+            x_pos = float(x_idx) + offset
+            rows_out.append(
+                {
+                    "x": xlv,
+                    "x_pos": x_pos,
+                    "series": slv,
+                    "estimate": mean,
+                    "ci_lo": lo,
+                    "ci_hi": hi,
+                }
+            )
+            if show_error_bars and math.isfinite(lo) and math.isfinite(hi):
+                cap_rows_out.append({"x_pos": x_pos, "series": slv, "cap_y": lo})
+                cap_rows_out.append({"x_pos": x_pos, "series": slv, "cap_y": hi})
 
-    return jg.multi_series_interval(
-        x=xs_out,
-        estimates=means_out,
-        series=ss_out,
-        ci_lower=lows_out if show_error_bars else None,
-        ci_upper=highs_out if show_error_bars else None,
-        x_order=list(x_order),
-        series_order=s_ord,
-        x_label=jg.decode_label(x_label),
-        value_label=jg.decode_label(y_label),
-        series_label=jg.decode_label(series_label),
-        interval_label=interval_label,
-        connect=True,
-        width=460,
-        height=320,
+    df_m = pl.DataFrame(rows_out)
+    tick_vals = list(range(len(x_ord)))
+    label_expr = " || ".join(
+        f"(datum.value == {i} ? {json.dumps(g)} : '')" for i, g in enumerate(x_ord)
+    )
+    angle, align = _cat_label_angle(x_ord)
+    ax_kw_m: dict[str, Any] = {
+        "values": tick_vals,
+        "labelExpr": label_expr,
+        "grid": False,
+        "labelAngle": angle,
+        "title": x_lbl,
+    }
+    if align is not None:
+        ax_kw_m["labelAlign"] = align
+    x_enc_m = alt.X(
+        "x_pos:Q",
+        title=x_lbl,
+        scale=alt.Scale(domain=[-0.5, len(x_ord) - 0.5], nice=False),
+        axis=alt.Axis(**ax_kw_m),
+    )
+    y_scale_m = alt.Scale(zero=False)
+    c_enc_m = alt.Color(
+        "series:N",
+        title=s_lbl,
+        sort=s_ord,
+        legend=alt.Legend(title=s_lbl),
+    )
+
+    layers_m: list[alt.Chart] = []
+    if show_error_bars:
+        layers_m.append(
+            alt.Chart(df_m)
+            .mark_rule(strokeWidth=1.5, clip=True)
+            .encode(
+                x=x_enc_m,
+                y=alt.Y("ci_lo:Q", title=y_title, scale=y_scale_m),
+                y2="ci_hi:Q",
+                color=c_enc_m,
+            )
+        )
+        if cap_rows_out:
+            layers_m.append(
+                alt.Chart(pl.DataFrame(cap_rows_out))
+                .mark_tick(orient="horizontal", size=10, thickness=1.5, clip=True)
+                .encode(
+                    x=x_enc_m,
+                    y=alt.Y("cap_y:Q", title=y_title, scale=y_scale_m),
+                    color=c_enc_m,
+                )
+            )
+    layers_m.append(
+        alt.Chart(df_m)
+        .mark_line(strokeWidth=1.8, clip=True)
+        .encode(
+            x=x_enc_m,
+            y=alt.Y("estimate:Q", title=y_title, scale=y_scale_m),
+            color=c_enc_m,
+        )
+    )
+    tt_m: list[alt.Tooltip] = [
+        alt.Tooltip("series:N", title=s_lbl),
+        alt.Tooltip("x:N", title=x_lbl),
+        alt.Tooltip("estimate:Q", format=".3f", title="Estimate"),
+    ]
+    if show_error_bars:
+        tt_m.extend(
+            [
+                alt.Tooltip("ci_lo:Q", format=".3f", title="Lower"),
+                alt.Tooltip("ci_hi:Q", format=".3f", title="Upper"),
+            ]
+        )
+    layers_m.append(
+        alt.Chart(df_m)
+        .mark_point(filled=True, size=75, clip=True)
+        .encode(
+            x=x_enc_m,
+            y=alt.Y("estimate:Q", title=y_title, scale=y_scale_m),
+            color=c_enc_m,
+            tooltip=tt_m,
+        )
+    )
+    return (
+        alt.layer(*layers_m)
+        .resolve_scale(color="shared")
+        .resolve_legend(color="shared")
+        .properties(width=460, height=320)
     )
 
 

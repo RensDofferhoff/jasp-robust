@@ -513,7 +513,8 @@ def anova_repeated_measures_robust(
             s_col, s_ord, s_lbl = _get_col(sep_lines) if sep_lines else (None, None, "Group")
             p_col, p_ord, p_lbl = _get_col(sep_plot) if sep_plot else (None, [None], "")
 
-            use_norm = opts.normalize_error_bars_descriptives and (h_axis == rm_name or sep_lines == rm_name)
+            # Classic jaspRobust::.rmRobustDescriptivesPlots computes unnormalized cell
+            # arithmetic means and ordinary Student-t CI / SE via jaspTTests::.summarySE.
             plot_nodes: list[jasp.ResultNode] = []
 
             for idx, plv in enumerate(p_ord):
@@ -538,8 +539,6 @@ def anova_repeated_measures_robust(
                     show_error_bars=opts.descriptive_plot_error_bar,
                     error_bar_type=opts.descriptive_plot_error_bar_type,
                     ci_level=opts.descriptive_plot_ci_level,
-                    norm_y_vals=long_norm_y[m] if use_norm else None,
-                    morey_factor=morey if use_norm else 1.0,
                 )
                 plot_nodes.append(jasp.VegaLitePlotNode(id=pid, title=title, spec=chart.to_dict()))
 
